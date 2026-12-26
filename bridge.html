@@ -1,0 +1,310 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>코지마 코지비트 | 무선 EMS 저주파 마사지기</title>
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard Variable", Pretendard, -apple-system, sans-serif;
+      background: #F3F1EF;
+      color: #1C1C1E;
+      padding-bottom: 84px;
+    }
+    .bridge-wrap {
+      max-width: 580px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      box-shadow: 0 4px 28px rgba(0,0,0,0.07);
+      min-height: 100vh;
+    }
+    .fig-section { position: relative; }
+    .fig-section img {
+      width: 100%;
+      display: block;
+    }
+    .cta-band {
+      padding: 14px 18px 20px;
+      background: #FFFFFF;
+      border-bottom: 1px solid #F1ECE7;
+    }
+    .cta-btn {
+      display: block;
+      width: 100%;
+      padding: 15px 18px;
+      border-radius: 12px;
+      background: #E5675C;
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 800;
+      text-align: center;
+      text-decoration: none;
+      border: 0;
+      cursor: pointer;
+      letter-spacing: -0.02em;
+      box-shadow: 0 6px 16px rgba(229,103,92,0.28);
+      transition: transform 0.12s, background 0.12s;
+    }
+    .cta-btn:hover { background: #C95147; transform: translateY(-1px); }
+    .cta-btn.secondary {
+      margin-top: 8px;
+      background: #FFF6F4;
+      color: #B5473D;
+      border: 1.5px solid #F3C5BE;
+      box-shadow: none;
+      font-size: 14.5px;
+    }
+    .sticky-buy {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 40;
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid #E7E3DF;
+      padding: 10px 16px;
+    }
+    .sticky-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sticky-price s { display: block; font-size: 11.5px; color: #8E8E95; }
+    .sticky-price b { font-size: 18px; font-weight: 800; color: #1C1C1E; }
+    .sticky-price em { font-style: normal; color: #E5675C; font-weight: 800; margin-right: 4px; }
+    .sticky-inner .cta-btn { flex: 1; padding: 13px 16px; font-size: 15px; }
+
+    /* Live GA4 Debug Monitor Pill (only shown when ?debug=1 or opened from hub) */
+    .ga-monitor {
+      position: fixed;
+      top: 12px; right: 12px;
+      z-index: 60;
+      background: rgba(22,22,24,0.92);
+      color: #F4F4F5;
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 11.5px;
+      max-width: 260px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      display: none;
+    }
+    .ga-monitor.visible { display: block; }
+    .ga-monitor strong { color: #86EFAC; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+    .ga-log { max-height: 120px; overflow-y: auto; font-family: ui-monospace, Consolas, monospace; font-size: 10.8px; color: #D4D4D8; }
+    .ga-log div { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  </style>
+
+  <script>
+    window.BRIDGE_CONFIG = {
+      GA4_ID: "G-M5NJC0P4W8",
+      GTM_ID: "GTM-MKG49CLL",
+      STORE_URL: "https://brand.naver.com/cozyma/products/13446975574"
+    };
+  </script>
+
+  <!-- GA4 (gtag.js) -->
+  <script>
+    (function () {
+      var id = window.BRIDGE_CONFIG.GA4_ID;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { window.dataLayer.push(arguments); };
+      var s = document.createElement("script");
+      s.async = true;
+      s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id);
+      document.head.appendChild(s);
+      window.gtag("js", new Date());
+      window.gtag("config", id, { send_page_view: false });
+    })();
+  </script>
+
+  <!-- GTM -->
+  <script>
+    (function (w, d, s, l, i) {
+      w[l] = w[l] || [];
+      w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
+      var f = d.getElementsByTagName(s)[0], j = d.createElement(s);
+      j.async = true;
+      j.src = "https://www.googletagmanager.com/gtm.js?id=" + i;
+      f.parentNode.insertBefore(j, f);
+    })(window, document, "script", "dataLayer", window.BRIDGE_CONFIG.GTM_ID);
+  </script>
+</head>
+<body>
+  <div class="ga-monitor" id="gaMonitor">
+    <strong>
+      <span>📡 GA4 실시간 전송 모니터</span>
+      <a href="/" style="color:#FCA5A5;text-decoration:none;">← 허브로</a>
+    </strong>
+    <div id="gaVariantLabel" style="color:#A1A1AA;margin-bottom:4px;"></div>
+    <div class="ga-log" id="gaLog"></div>
+  </div>
+
+  <main class="bridge-wrap" id="bridgeRoot"></main>
+
+  <div class="sticky-buy">
+    <div class="sticky-inner">
+      <div class="sticky-price">
+        <s>198,000원</s>
+        <em>49%</em><b>100,000원</b>
+      </div>
+      <a class="cta-btn js-cta" data-cta="cta_sticky" data-label="하단고정_구매하기" href="#">지금 혜택가로 구매하기 →</a>
+    </div>
+  </div>
+
+  <script src="./hub_seed.js"></script>
+  <script>
+    (async function () {
+      const params = new URLSearchParams(location.search);
+      const variant = params.get("variant") || "master";
+      const utmSource = params.get("utm_source") || "direct";
+      const thumbId = params.get("thumb") || "default";
+      const showDebug = params.get("debug") !== "0";
+      const sessionId = "s_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now();
+
+      if (showDebug) {
+        document.getElementById("gaMonitor").classList.add("visible");
+        document.getElementById("gaVariantLabel").textContent = `시안: ${variant} | 유입: ${utmSource} | GA4: ${window.BRIDGE_CONFIG.GA4_ID}`;
+      }
+
+      function pushMonitor(text) {
+        const log = document.getElementById("gaLog");
+        const d = document.createElement("div");
+        d.textContent = new Date().toLocaleTimeString("ko-KR", { hour12: false }) + " " + text;
+        log.prepend(d);
+      }
+
+      function trackEvent(eventName, payload) {
+        const data = {
+          variant,
+          utm_source: utmSource,
+          thumb: thumbId,
+          session_id: sessionId,
+          ...payload
+        };
+        if (window.gtag) window.gtag("event", eventName, data);
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ event: eventName, ...data });
+        pushMonitor(`✓ ${eventName} (${payload.section_id || payload.cta_id || variant})`);
+
+        fetch("/api/events", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ event: eventName, ...data }),
+          keepalive: true
+        }).catch(() => {});
+      }
+
+      // Load saved master selections from hub API if variant === "master"
+      let savedState = null;
+      try {
+        const r = await fetch("/api/state", { cache: "no-store" });
+        if (r.ok) {
+          const j = await r.json();
+          savedState = j.state;
+        }
+      } catch {}
+
+      const SEED = window.HUB_SEED;
+      let sections = [];
+
+      if (variant === "master") {
+        const selMap = (savedState && savedState.masterSelections) || {};
+        sections = SEED.masterSlots.map((slot, idx) => {
+          const optId = selMap[slot.slotId] || slot.selected;
+          const opt = slot.options.find(o => o.id === optId) || slot.options[0];
+          return {
+            id: slot.slotId,
+            name: slot.slotTitle,
+            img: opt.img,
+            ctaAfter: idx === 0
+              ? { id: "cta_1", text: "지금 49% 혜택가로 코지비트 시작하기 →" }
+              : idx === 3
+              ? { id: "cta_2", text: "내 하루 루틴에 맞는 코지비트 보기 →" }
+              : idx === 5
+              ? { id: "cta_3", text: "스마트워치처럼 터치 한 번으로 시작하기 →" }
+              : idx === 6
+              ? { id: "cta_4", text: "본품 구매하러 공식 스토어 이동하기 →", sub: "전용 리필 겔패드 함께 담기 →" }
+              : null
+          };
+        });
+      } else {
+        const design = SEED.designs.find(d => d.id.startsWith(variant) || d.id === variant) || SEED.designs[0];
+        sections = design.images.map((im, idx) => ({
+          id: "sec_" + (idx + 1),
+          name: im.label,
+          img: im.src,
+          ctaAfter: idx === 0
+            ? { id: "cta_1", text: "지금 49% 혜택가로 코지비트 구매하기 →" }
+            : idx === design.images.length - 1
+            ? { id: "cta_4", text: "코지마 공식 스토어에서 혜택가 구매하기 →", sub: "전용 겔패드 함께 담기 →" }
+            : null
+        }));
+      }
+
+      // Build destination URL with UTM passthrough
+      const storeUrl = new URL(window.BRIDGE_CONFIG.STORE_URL);
+      storeUrl.searchParams.set("utm_source", utmSource);
+      storeUrl.searchParams.set("utm_medium", "bridge");
+      storeUrl.searchParams.set("utm_content", variant + "_" + thumbId);
+
+      const root = document.getElementById("bridgeRoot");
+      root.innerHTML = sections.map(sec => `
+        <section class="fig-section" data-sec-id="${sec.id}" data-sec-name="${sec.name}">
+          <img src="${sec.img}" alt="${sec.name}" />
+          ${sec.ctaAfter ? `
+            <div class="cta-band">
+              <a class="cta-btn js-cta" data-cta="${sec.ctaAfter.id}" data-label="${sec.name}" href="${storeUrl.toString()}" target="_blank" rel="noopener">${sec.ctaAfter.text}</a>
+              ${sec.ctaAfter.sub ? `<a class="cta-btn secondary js-cta" data-cta="${sec.ctaAfter.id}_bundle" data-label="${sec.name}_겔패드묶음" href="${storeUrl.toString()}" target="_blank" rel="noopener">${sec.ctaAfter.sub}</a>` : ""}
+            </div>
+          ` : ""}
+        </section>
+      `).join("");
+
+      document.querySelector(".sticky-buy .js-cta").href = storeUrl.toString();
+      document.querySelector(".sticky-buy .js-cta").target = "_blank";
+
+      // 1) page_view
+      trackEvent("bridge_page_view", { page_title: document.title });
+
+      // 2) 10s engaged stay
+      setTimeout(() => {
+        trackEvent("engaged_10s", { stay_seconds: 10 });
+      }, 10000);
+
+      // 3) Section scroll reach (IntersectionObserver)
+      const seen = new Set();
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(ent => {
+          if (ent.isIntersecting) {
+            const sid = ent.target.dataset.secId;
+            if (!seen.has(sid)) {
+              seen.add(sid);
+              trackEvent("section_view", { section_id: sid, section_name: ent.target.dataset.secName });
+            }
+          }
+        });
+      }, { threshold: 0.35 });
+      document.querySelectorAll(".fig-section").forEach(el => io.observe(el));
+
+      // 4) CTA clicks
+      document.querySelectorAll(".js-cta").forEach(btn => {
+        btn.addEventListener("click", e => {
+          trackEvent("cta_click", { cta_id: btn.dataset.cta, cta_label: btn.dataset.label });
+          if (params.get("preview") === "1") {
+            e.preventDefault();
+            pushMonitor("🛑 프리뷰 모드: 스토어 이동 생략 (클릭 기록됨)");
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
+
