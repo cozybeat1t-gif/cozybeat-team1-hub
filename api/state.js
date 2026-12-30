@@ -1,5 +1,5 @@
-let memoryState = null;
-const PREFIX = "t1-hub-state-";
+let memoryPayload = null;
+const PREFIX = "t1-hub-v2-state-";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, max-age=0");
@@ -20,33 +20,55 @@ export default async function handler(req, res) {
         }
         return res.status(200).json({ ok: true, storage: "vercel-blob", state: null });
       } catch (err) {
-        return res.status(200).json({ ok: true, storage: "memory-fallback", blobError: String(err.message || err), state: memoryState });
+        return res.status(200).json({
+          ok: true,
+          storage: "memory-fallback",
+          blobError: String(err.message || err),
+          ...(memoryPayload || { state: null })
+        });
       }
     }
-    return res.status(200).json({ ok: true, storage: "memory", state: memoryState });
+    return res.status(200).json({ ok: true, storage: "memory", ...(memoryPayload || { state: null }) });
   }
 
   if (req.method === "POST") {
     try {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-      const statePayload = { updatedAt: new Date().toISOString(), state: body?.state || body || null };
-      memoryState = statePayload.state;
+      const statePayload = {
+        updatedAt: new Date().toISOString(),
+        lastActor: String(body?.actor || "1팀"),
+        state: body?.state || null
+      };
+      memoryPayload = statePayload;
 
       if (hasBlob) {
         const { put, list, del } = await import("@vercel/blob");
         const { blobs: oldBlobs } = await list({ prefix: PREFIX });
-        await put(`${PREFIX}${Date.now()}.json`, JSON.stringify(statePayload), {
+        const created = await put(`${PREFIX}${Date.now()}.json`, JSON.stringify(statePayload), {
           access: "public",
-          addRandomSuffix: false,
+          addRandomSuffix: true,
           contentType: "application/json"
         });
         if (oldBlobs && oldBlobs.length > 0) {
-          await del(oldBlobs.map(b => b.url)).catch(() => {});
+          const toDelete = oldBlobs.map(b => b.url).filter(u => u !== created.url);
+          if (toDelete.length > 0) {
+            await del(toDelete).catch(() => {});
+          }
         }
-        return res.status(200).json({ ok: true, storage: "vercel-blob", updatedAt: statePayload.updatedAt });
+        return res.status(200).json({
+          ok: true,
+          storage: "vercel-blob",
+          updatedAt: statePayload.updatedAt,
+          lastActor: statePayload.lastActor
+        });
       }
 
-      return res.status(200).json({ ok: true, storage: "memory", updatedAt: statePayload.updatedAt });
+      return res.status(200).json({
+        ok: true,
+        storage: "memory",
+        updatedAt: statePayload.updatedAt,
+        lastActor: statePayload.lastActor
+      });
     } catch (err) {
       return res.status(400).json({ ok: false, error: String(err.message || err) });
     }
