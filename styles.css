@@ -316,6 +316,56 @@ input.inp:focus, textarea.inp:focus, select.inp:focus { outline: 2px solid rgba(
   border: 1px solid var(--n-border); cursor: zoom-in; background: #F6F6F5;
 }
 
+/* Real-time GA4 & A/B Funnel Scoreboard */
+.ga4-board {
+  border: 1.5px solid #C8DDF6;
+  border-radius: 12px;
+  padding: 18px;
+  background: linear-gradient(180deg, #F6FAFF 0%, #FFFFFF 120px);
+  margin-bottom: 18px;
+}
+.ga4-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.ga4-mcard {
+  border: 1px solid var(--n-border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  background: #fff;
+}
+.ga4-mcard small {
+  display: block;
+  font-size: 11.2px;
+  color: var(--n-muted);
+}
+.ga4-mcard b {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+  margin: 2px 0 3px;
+}
+.funnel-row {
+  display: grid;
+  grid-template-columns: 74px 1fr 48px 1fr 48px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--n-border);
+  font-size: 12px;
+}
+.funnel-row:last-child { border-bottom: 0; }
+.fbar-track {
+  height: 9px;
+  background: var(--n-gray-bg);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.fbar-a { height: 100%; background: var(--n-coral); border-radius: 99px; }
+.fbar-b { height: 100%; background: var(--n-blue); border-radius: 99px; }
+
 .hl-danger { background: var(--n-red-bg); color: var(--n-coral); font-weight: 700; padding: 1px 4px; border-radius: 3px; }
 .hl-warn { background: var(--n-yellow-bg); color: #9A6700; font-weight: 700; padding: 1px 4px; border-radius: 3px; }
 
@@ -329,7 +379,7 @@ input.inp:focus, textarea.inp:focus, select.inp:focus { outline: 2px solid rgba(
   .notion-app { grid-template-columns: 1fr; }
   .n-sidebar { position: static; height: auto; }
   .n-page { padding: 18px 14px 48px; }
-  .kpi-visual-grid { grid-template-columns: repeat(2, 1fr); }
+  .kpi-visual-grid, .ga4-metric-grid { grid-template-columns: repeat(2, 1fr); }
   .ab-pair-grid, .grid-2, .thumb-grid-2 { grid-template-columns: 1fr; }
   .thumb-grid-4 { grid-template-columns: repeat(2, 1fr); }
 }

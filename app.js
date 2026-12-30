@@ -41,6 +41,10 @@
     utmCampaign: "w4_ab_round1",
     assetFilter: "전체",
     pdWeek: "w4",
+    ga4Scope: "auto", // "auto" | "customer" | "all"
+    ga4Loading: false,
+    ga4Data: null,
+    ga4LastFetched: "",
     toolSubTab: "reviews", // "reviews" | "compliance" | "diag"
     revQuery: "",
     revTag: "전체",
@@ -64,6 +68,7 @@
     assets20: JSON.parse(JSON.stringify(SEED.assets20)),
     diagnoses: JSON.parse(JSON.stringify(SEED.diagnoses)),
     pdMenus: JSON.parse(JSON.stringify(SEED.pdMenus || [])),
+    lookerEmbedUrl: "",
     logs: [
       { time: "2026-12-30 13:15", actor: "시스템", msg: "1팀 통합 대시보드 v2 (클라우드 공용 저장 · 4주차 A/B · 1080×1440 썸네일) 초기화 완료" }
     ]
@@ -190,6 +195,9 @@
     }
     if (Array.isArray(incoming.pdMenus) && incoming.pdMenus.length > 0) {
       state.pdMenus = incoming.pdMenus;
+    }
+    if (typeof incoming.lookerEmbedUrl === "string") {
+      state.lookerEmbedUrl = incoming.lookerEmbedUrl;
     }
     if (Array.isArray(incoming.logs) && incoming.logs.length > 0) {
       state.logs = incoming.logs;
@@ -1235,6 +1243,334 @@
   // =========================================================================
   // TAB 2: A/B TEST & 1080x1440 THUMBNAILS & ASSETS 20
   // =========================================================================
+  async function loadLiveAnalytics(showFeedback) {
+    ui.ga4Loading = true;
+    if (ui.tab === "ab") render();
+    try {
+      const r = await fetch("/api/events", { cache: "no-store" });
+      if (r.ok) {
+        const j = await r.json();
+        ui.ga4Data = j;
+        ui.ga4LastFetched = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        ui.ga4Loading = false;
+        if (ui.tab === "ab") render();
+        if (showFeedback) showToast(`📊 실시간 분석 업데이트 완료 (누적 이벤트 ${j.counts?.all || 0}건)`);
+        return;
+      }
+    } catch {}
+    ui.ga4Loading = false;
+    if (ui.tab === "ab") render();
+    if (showFeedback) showToast("⚠️ 실시간 분석 데이터를 불러오지 못했습니다");
+  }
+
+  function renderGa4ScoreboardHtml() {
+    const d = ui.ga4Data;
+    if (!d) {
+      return `
+        <div class="ga4-board">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>📊 실시간 GA4 · A/B 퍼널 분석 전광판 (${esc(SEED.ga4Id)})</strong>
+            <span style="font-size:12px;color:var(--n-muted);">데이터 불러오는 중...</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const hasCustomer = (d.customer?.totalSessions || 0) > 0;
+    const effectiveScope = ui.ga4Scope === "auto" ? (hasCustomer ? "customer" : "all") : ui.ga4Scope;
+    const sum = effectiveScope === "customer" ? d.customer : d.all;
+    const A = sum?.A || { sessions: 0, bounce10sRate: 0, scroll40Rate: 0, ctaRate: 0, ctaTotalClicks: 0, ctaUniqueSessions: 0, avgStaySec: 0, scrollLadder: [], ctaBreakdown: [] };
+    const B = sum?.B || { sessions: 0, bounce10sRate: 0, scroll40Rate: 0, ctaRate: 0, ctaTotalClicks: 0, ctaUniqueSessions: 0, avgStaySec: 0, scrollLadder: [], ctaBreakdown: [] };
+
+    let winnerText = "아직 방문 데이터를 수집 중입니다 (A안 또는 B안을 열면 즉시 실시간 반영됩니다)";
+    if (A.sessions + B.sessions > 0) {
+      if (A.ctaRate > B.ctaRate) {
+        winnerText = `🏆 현재 구매 CTA 전환율 우세: A안(제품 장점 ${A.ctaRate}%) > B안(80년 신뢰 ${B.ctaRate}%)`;
+      } else if (B.ctaRate > A.ctaRate) {
+        winnerText = `🏆 현재 구매 CTA 전환율 우세: B안(80년 신뢰 ${B.ctaRate}%) > A안(제품 장점 ${A.ctaRate}%)`;
+      } else if (A.scroll40Rate !== B.scroll40Rate) {
+        winnerText = A.scroll40Rate > B.scroll40Rate
+          ? `📌 구매 클릭률 동률 · 40% 스크롤 도달률 우세: A안(${A.scroll40Rate}%) > B안(${B.scroll40Rate}%)`
+          : `📌 구매 클릭률 동률 · 40% 스크롤 도달률 우세: B안(${B.scroll40Rate}%) > A안(${A.scroll40Rate}%)`;
+      } else {
+        winnerText = `⚖️ 현재 A안(${A.sessions}세션) · B안(${B.sessions}세션) 동률 진행 중`;
+      }
+    }
+
+    const ctaRows = (A.ctaBreakdown || []).map((item, i) => {
+      const bClicks = (B.ctaBreakdown && B.ctaBreakdown[i]) ? B.ctaBreakdown[i].clicks : 0;
+      return { id: item.id, label: item.label, aClicks: item.clicks, bClicks, total: item.clicks + bClicks };
+    });
+    const maxCtaTotal = Math.max(1, ...ctaRows.map(r => r.total));
+
+    const milestones = [25, 40, 50, 70, 80, 100];
+
+    return `
+      <div class="ga4-board">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+              <strong style="font-size:16px;">📊 실시간 GA4 · A/B 퍼널 분석 전광판</strong>
+              <span class="n-tag green">LIVE · ${esc(SEED.ga4Id)}</span>
+              ${ui.ga4LastFetched ? `<span style="font-size:11.5px;color:var(--n-muted);">갱신 ${esc(ui.ga4LastFetched)}</span>` : ""}
+            </div>
+            <div style="font-size:12.2px;color:var(--n-muted);margin-top:2px;">
+              중계페이지(/a, /b)에서 발생하는 GA4 이벤트가 지연 없이 대시보드로 동시 집계됩니다 (총 이벤트 ${d.counts?.all || 0}건 · 실제 고객 ${d.counts?.customer || 0}건 / 팀 테스트 ${d.counts?.teamTest || 0}건)
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="n-btn ${effectiveScope === "customer" ? "n-btn-primary" : ""}" id="ga4ScopeCustomerBtn">👤 실제 고객만 (${d.customer?.totalSessions || 0})</button>
+            <button class="n-btn ${effectiveScope === "all" ? "n-btn-primary" : ""}" id="ga4ScopeAllBtn">🧪 팀 테스트 포함 (${d.all?.totalSessions || 0})</button>
+            <button class="n-btn" id="ga4RefreshBtn">${ui.ga4Loading ? "⏳ 갱신 중..." : "🔄 새로고침"}</button>
+          </div>
+        </div>
+
+        ${(!hasCustomer && (d.all?.totalSessions || 0) > 0 && ui.ga4Scope === "auto") ? `
+          <div class="n-callout yellow" style="padding:8px 12px;margin-bottom:10px;font-size:12.2px;">
+            <span class="n-callout-ico">🧪</span>
+            <div>아직 외부 광고 유입 전이라 <strong>팀원 테스트(team_test) 데이터</strong>를 포함해 보여드리고 있습니다. 실제 고객이 유입되면 자동으로 ‘실제 고객만’ 모드로 전환됩니다!</div>
+          </div>
+        ` : ""}
+
+        <div class="n-callout ${A.sessions + B.sessions > 0 ? "green" : "gray"}" style="padding:9px 13px;margin-bottom:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+          <strong>${esc(winnerText)}</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="n-btn" id="ga4ApplyToKpiBtn" style="font-size:11.8px;padding:3px 9px;">📥 현재 수치를 KPI·A/B 기록표에 반영</button>
+            <button class="n-btn" id="ga4ClearTestBtn" style="font-size:11.8px;padding:3px 9px;color:var(--n-coral);">🧹 팀 테스트 기록만 초기화</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div class="n-card" style="margin-bottom:0;border-color:#F4C4BE;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="n-tag red">A안 · 제품 장점 강조 (/a)</span>
+              <span style="font-size:11.8px;color:var(--n-muted);">평균 체류 ${A.avgStaySec}초 · 영상클릭 ${A.videoClicks || 0}</span>
+            </div>
+            <div class="ga4-metric-grid">
+              <div class="ga4-mcard">
+                <small>순 방문 세션</small>
+                <b>${A.sessions}명</b>
+                <span style="font-size:11px;color:var(--n-muted);">기기 ${A.uniqueVisitors || 0}대</span>
+              </div>
+              <div class="ga4-mcard">
+                <small>10초 이탈률 (≤55%)</small>
+                <b style="color:${A.sessions && A.bounce10sRate <= 55 ? "var(--n-green)" : "var(--n-coral)"};">${A.bounce10sRate}%</b>
+                <span class="n-tag ${A.sessions && A.bounce10sRate <= 55 ? "green" : "gray"}">${A.sessions ? (A.bounce10sRate <= 55 ? "목표달성" : "체류 " + A.stay10sRate + "%") : "대기"}</span>
+              </div>
+              <div class="ga4-mcard">
+                <small>40% 스크롤 (≥40%)</small>
+                <b style="color:${A.scroll40Rate >= 40 ? "var(--n-green)" : "var(--n-text)"};">${A.scroll40Rate}%</b>
+                <span class="n-tag ${A.scroll40Rate >= 40 ? "green" : "gray"}">${A.scroll40Count || 0}세션 도달</span>
+              </div>
+              <div class="ga4-mcard">
+                <small>구매 CTA (≥18%)</small>
+                <b style="color:${A.ctaRate >= 18 ? "var(--n-green)" : "var(--n-blue)"};">${A.ctaRate}%</b>
+                <span class="n-tag ${A.ctaRate >= 18 ? "green" : "blue"}">순 ${A.ctaUniqueSessions}명 · 총 ${A.ctaTotalClicks}클릭</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="n-card" style="margin-bottom:0;border-color:#BBD8F8;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="n-tag blue">B안 · 80년 코지마 신뢰 (/b)</span>
+              <span style="font-size:11.8px;color:var(--n-muted);">평균 체류 ${B.avgStaySec}초 · 영상클릭 ${B.videoClicks || 0}</span>
+            </div>
+            <div class="ga4-metric-grid">
+              <div class="ga4-mcard">
+                <small>순 방문 세션</small>
+                <b>${B.sessions}명</b>
+                <span style="font-size:11px;color:var(--n-muted);">기기 ${B.uniqueVisitors || 0}대</span>
+              </div>
+              <div class="ga4-mcard">
+                <small>10초 이탈률 (≤55%)</small>
+                <b style="color:${B.sessions && B.bounce10sRate <= 55 ? "var(--n-green)" : "var(--n-coral)"};">${B.bounce10sRate}%</b>
+                <span class="n-tag ${B.sessions && B.bounce10sRate <= 55 ? "green" : "gray"}">${B.sessions ? (B.bounce10sRate <= 55 ? "목표달성" : "체류 " + B.stay10sRate + "%") : "대기"}</span>
+              </div>
+              <div class="ga4-mcard">
+                <small>40% 스크롤 (≥40%)</small>
+                <b style="color:${B.scroll40Rate >= 40 ? "var(--n-green)" : "var(--n-text)"};">${B.scroll40Rate}%</b>
+                <span class="n-tag ${B.scroll40Rate >= 40 ? "green" : "gray"}">${B.scroll40Count || 0}세션 도달</span>
+              </div>
+              <div class="ga4-mcard">
+                <small>구매 CTA (≥18%)</small>
+                <b style="color:${B.ctaRate >= 18 ? "var(--n-green)" : "var(--n-blue)"};">${B.ctaRate}%</b>
+                <span class="n-tag ${B.ctaRate >= 18 ? "green" : "blue"}">순 ${B.ctaUniqueSessions}명 · 총 ${B.ctaTotalClicks}클릭</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="n-card" style="margin-bottom:0;">
+            <strong style="display:block;margin-bottom:8px;font-size:13.4px;">📉 스크롤 깊이 퍼널 비교 (<span style="color:var(--n-coral);">■ A안</span> vs <span style="color:var(--n-blue);">■ B안</span>)</strong>
+            ${milestones.map(m => {
+              const aRate = (A.scrollLadder?.find(x => x.milestone === m)?.rate) || 0;
+              const bRate = (B.scrollLadder?.find(x => x.milestone === m)?.rate) || 0;
+              return `
+                <div class="funnel-row" style="${m === 40 ? "background:#FFFDF2;font-weight:700;" : ""}">
+                  <span>${m}% ${m === 40 ? "📍" : ""}</span>
+                  <div class="fbar-track"><div class="fbar-a" style="width:${Math.min(100, aRate)}%"></div></div>
+                  <span style="text-align:right;color:var(--n-coral);">${aRate}%</span>
+                  <div class="fbar-track"><div class="fbar-b" style="width:${Math.min(100, bRate)}%"></div></div>
+                  <span style="text-align:right;color:var(--n-blue);">${bRate}%</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="n-card" style="margin-bottom:0;">
+            <strong style="display:block;margin-bottom:8px;font-size:13.4px;">🛒 상세 내 7개 구매 버튼(CTA) 위치별 클릭 비교</strong>
+            ${ctaRows.map(r => `
+              <div style="display:grid;grid-template-columns:1.5fr 52px 52px 1fr;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--n-border);font-size:11.8px;">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(r.label)}">${esc(r.label)}</span>
+                <span style="text-align:right;color:var(--n-coral);font-weight:600;">A: ${r.aClicks}</span>
+                <span style="text-align:right;color:var(--n-blue);font-weight:600;">B: ${r.bClicks}</span>
+                <div class="fbar-track"><div class="n-bar-fill done" style="width:${Math.round((r.total / maxCtaTotal) * 100)}%"></div></div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <details class="n-toggle" style="margin-bottom:8px;">
+          <summary>🎯 유입 썸네일별(utm_content) · 실시간 이벤트 로그 & 구글 공식 차트(Looker Studio) 연결</summary>
+          <div class="n-toggle-body">
+            <strong style="display:block;margin-bottom:6px;font-size:13px;">1) 유입 썸네일 / 채널별 전환 성적표</strong>
+            <div class="n-table-wrap" style="margin-bottom:14px;">
+              <table class="n-table">
+                <thead>
+                  <tr>
+                    <th>시안</th>
+                    <th>유입 썸네일 (utm_content)</th>
+                    <th>매체 (utm_source)</th>
+                    <th>방문 세션</th>
+                    <th>10초 이탈률</th>
+                    <th>40% 스크롤</th>
+                    <th>구매 CTA 클릭률</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${(sum?.byUtm?.length ? sum.byUtm : []).map(u => `
+                    <tr>
+                      <td><span class="n-tag ${u.variant === "A" ? "red" : "blue"}">${u.variant}안</span></td>
+                      <td style="font-weight:600;">${esc(u.utm_content)}</td>
+                      <td>${esc(u.utm_source)}</td>
+                      <td><strong>${u.sessions}</strong></td>
+                      <td>${u.bounce10sRate}%</td>
+                      <td>${u.scroll40Rate}%</td>
+                      <td style="font-weight:700;color:var(--n-green);">${u.ctaRate}% (${u.ctaCount}명)</td>
+                    </tr>
+                  `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--n-muted);">아직 집계된 유입 세션이 없습니다.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+
+            <strong style="display:block;margin-bottom:6px;font-size:13px;">2) 최근 실시간 수신 이벤트 (최신 12건)</strong>
+            <div style="max-height:150px;overflow:auto;border:1px solid var(--n-border);border-radius:6px;padding:6px 10px;background:var(--n-sidebar);font-size:11.8px;margin-bottom:14px;">
+              ${(d.recent || []).slice(0, 12).map(ev => {
+                const v = String(ev.ab_variant || "").startsWith("B") ? "B안" : "A안";
+                const detail = ev.cta_id || ev.section_name || (ev.percent_scrolled ? ev.percent_scrolled + "% 스크롤" : "");
+                return `<div style="padding:3px 0;border-bottom:1px solid var(--n-border);display:flex;gap:8px;flex-wrap:wrap;">
+                  <span style="color:var(--n-muted);">${esc(formatKstTime(ev.ts))}</span>
+                  <span class="n-tag ${v === "A안" ? "red" : "blue"}">${v}</span>
+                  <span class="n-tag">${esc(ev.utm_source || "direct")}</span>
+                  <strong>${esc(ev.event)}</strong>
+                  <span style="color:var(--n-muted);">${esc(detail)}</span>
+                </div>`;
+              }).join("") || `<div style="color:var(--n-muted);padding:8px 0;">수신된 이벤트가 없습니다.</div>`}
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <strong style="font-size:13px;">3) 구글 공식 GA4 리포트 (Looker Studio 임베드 연결)</strong>
+              <a class="n-btn" href="https://analytics.google.com/" target="_blank" rel="noopener" style="font-size:11.8px;padding:3px 9px;">📊 구글 GA4 공식 대시보드 새 창 열기 ↗</a>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:10px;">
+              <input class="inp" id="lookerUrlInp" value="${esc(state.lookerEmbedUrl || "")}" placeholder="루커 스튜디오 임베드 URL (https://lookerstudio.google.com/embed/reporting/...) 붙여넣기" />
+              <button class="n-btn n-btn-primary" id="saveLookerUrlBtn">연결 저장</button>
+            </div>
+            ${state.lookerEmbedUrl ? `
+              <div style="border:1px solid var(--n-border);border-radius:8px;overflow:hidden;height:520px;background:#fff;">
+                <iframe src="${esc(state.lookerEmbedUrl)}" style="width:100%;height:100%;border:0;" allowfullscreen loading="lazy"></iframe>
+              </div>
+            ` : `<div style="font-size:12px;color:var(--n-muted);">💡 구글 루커 스튜디오( 무료 )에서 1팀 GA4 속성을 연결한 뒤 ‘보고서 삽입 URL’을 위 칸에 저장하면 구글 공식 차트도 이곳에 상시 표시됩니다.</div>`}
+          </div>
+        </details>
+      </div>
+    `;
+  }
+
+  function bindGa4ScoreboardEvents() {
+    const cBtn = document.getElementById("ga4ScopeCustomerBtn");
+    const aBtn = document.getElementById("ga4ScopeAllBtn");
+    const rBtn = document.getElementById("ga4RefreshBtn");
+    const applyBtn = document.getElementById("ga4ApplyToKpiBtn");
+    const clrBtn = document.getElementById("ga4ClearTestBtn");
+    const saveLookerBtn = document.getElementById("saveLookerUrlBtn");
+
+    if (cBtn) cBtn.onclick = () => { ui.ga4Scope = "customer"; render(); };
+    if (aBtn) aBtn.onclick = () => { ui.ga4Scope = "all"; render(); };
+    if (rBtn) rBtn.onclick = () => loadLiveAnalytics(true);
+
+    if (applyBtn) {
+      applyBtn.onclick = () => {
+        requireUnlock(async () => {
+          const d = ui.ga4Data;
+          if (!d) { showToast("아직 불러온 분석 데이터가 없습니다"); return; }
+          const hasCust = (d.customer?.totalSessions || 0) > 0;
+          const sum = (ui.ga4Scope === "customer" || (ui.ga4Scope === "auto" && hasCust)) ? d.customer : d.all;
+          const A = sum.A;
+          const B = sum.B;
+          if (A.sessions + B.sessions === 0) { showToast("반영할 방문 세션이 아직 0건입니다"); return; }
+
+          if (state.abTests[0]) {
+            state.abTests[0].bounce10s = `A ${A.bounce10sRate}% / B ${B.bounce10sRate}%`;
+            state.abTests[0].scroll40 = `A ${A.scroll40Rate}% / B ${B.scroll40Rate}%`;
+            state.abTests[0].ctaRate = `A ${A.ctaRate}% / B ${B.ctaRate}%`;
+          }
+          const kBounce = state.kpis.find(k => k.id === "kpi_bounce");
+          const kScroll = state.kpis.find(k => k.id === "kpi_scroll");
+          const kCta = state.kpis.find(k => k.id === "kpi_cta");
+          if (kBounce) kBounce.current = `A ${A.bounce10sRate}% · B ${B.bounce10sRate}%`;
+          if (kScroll) kScroll.current = `A ${A.scroll40Rate}% · B ${B.scroll40Rate}%`;
+          if (kCta) kCta.current = `A ${A.ctaRate}% · B ${B.ctaRate}%`;
+
+          addLog(`실시간 GA4 분석 수치를 1차 A/B 기록표 및 누적 KPI 표에 반영`);
+          render();
+          await persistState(false);
+        });
+      };
+    }
+
+    if (clrBtn) {
+      clrBtn.onclick = () => {
+        requireUnlock(async () => {
+          try {
+            const r = await fetch("/api/events", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "reset_team_test" })
+            });
+            if (r.ok) {
+              showToast("🧹 팀원 테스트(team_test) 데이터만 깔끔하게 비웠습니다");
+              await loadLiveAnalytics(false);
+            }
+          } catch {}
+        });
+      };
+    }
+
+    if (saveLookerBtn) {
+      saveLookerBtn.onclick = () => {
+        requireUnlock(async () => {
+          const val = (document.getElementById("lookerUrlInp")?.value || "").trim();
+          state.lookerEmbedUrl = val;
+          addLog(val ? "구글 공식 Looker Studio GA4 차트 임베드 연결" : "Looker Studio 임베드 링크 해제");
+          render();
+          await persistState(false);
+        });
+      };
+    }
+  }
+
   function buildUtmUrl(thumbId, variantOverride, source, isTeamTest) {
     const thumb = SEED.thumbnails.find(t => t.id === thumbId);
     const v = variantOverride || (thumb ? thumb.matchVariant : "a");
@@ -1329,20 +1665,13 @@
     root.innerHTML = `
       <div class="n-page-header">
         <span class="n-page-icon">🧪</span>
-        <h1 class="n-page-title">4주차 A/B 테스트 · 개선 소재 20건</h1>
+        <h1 class="n-page-title">4주차 A/B 테스트 · 실시간 GA4 분석 · 소재 20건</h1>
         <p class="n-page-desc">
           이번 1차 A/B 테스트의 핵심 목표는 <strong>[A안: 제품 장점(70g·1단계 자극) 강조]</strong>와 <strong>[B안: 80년 코지마 브랜드 신뢰 강조]</strong> 중 실제 구매 전환에 더 효과적인 승자 베이스를 검증하는 것입니다.
         </p>
       </div>
 
-      <div class="n-callout blue">
-        <span class="n-callout-ico">📊</span>
-        <div>
-          <strong>공용 GA4(${esc(SEED.ga4Id)}) · GTM(${esc(SEED.gtmId)}) 실시간 계측 활성</strong><br/>
-          노션 4주차 누적 KPI 기준: <strong>접속 후 10초 이탈률 ≤55%</strong> · <strong>스크롤 도달률 ≥40%</strong> · <strong>구매 CTA 클릭률 ≥18%</strong> (상세 내 7개 구매 버튼 위치별 클릭 자동 분리 집계).<br/>
-          <span style="color:var(--n-coral);font-weight:600;">⚠️ 팀원이 직접 클릭·점검할 때는 고객 데이터 오염 방지를 위해 반드시 아래 ‘팀원 테스트용(?utm_source=team_test&debug=1)’ 링크로 열어주세요!</span>
-        </div>
-      </div>
+      ${renderGa4ScoreboardHtml()}
 
       <div class="n-h2">
         <span>🚀 공식 배포 중계페이지 (A안 vs B안)</span>
@@ -1556,6 +1885,7 @@
     `;
 
     // Bind AB Tab Events
+    bindGa4ScoreboardEvents();
     document.getElementById("toggleIframeBtn").onclick = () => {
       ui.showAbPreview = !ui.showAbPreview;
       render();
@@ -2260,6 +2590,7 @@
         ui.tab = btn.dataset.tab;
         window.scrollTo({ top: 0, behavior: "smooth" });
         render();
+        if (ui.tab === "ab") loadLiveAnalytics(false);
       };
     });
 
@@ -2316,6 +2647,9 @@
 
     // Pull shared cloud state (source of truth across all teammates!)
     await loadRemoteState(false);
+
+    // Pull live GA4 / A/B funnel events
+    loadLiveAnalytics(false);
 
     // Check optional live Notion API connection silently
     syncWithNotion(true);
