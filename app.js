@@ -2298,6 +2298,7 @@
                     <div style="display:flex;gap:5px;flex-wrap:wrap;">
                       <a class="n-btn n-btn-primary" href="${esc(roundObj.urlA)}" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;">공식 열기 ↗</a>
                       <a class="n-btn" href="${esc(testUrlA)}" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;">테스트 열기 ↗</a>
+                      ${roundObj.id === "r1" ? `<a class="n-btn" href="https://cozybeat-v3-ab.vercel.app/edit?v=a" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;color:var(--n-blue);border-color:#B6D8F8;background:var(--n-blue-bg);">✏️ 웹에서 수정 ↗</a>` : ""}
                       <button class="n-btn" onclick="window.copyText('${esc(roundObj.urlA)}', 'A안 URL 복사')" style="padding:3px 8px;font-size:11.8px;">URL 복사</button>
                     </div>
                   ` : `<button class="n-btn" id="regUrlABtn" style="padding:3px 9px;font-size:11.8px;">+ A안 배포 URL 등록</button>`}
@@ -2311,6 +2312,7 @@
                     <div style="display:flex;gap:5px;flex-wrap:wrap;">
                       <a class="n-btn n-btn-primary" href="${esc(roundObj.urlB)}" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;">공식 열기 ↗</a>
                       <a class="n-btn" href="${esc(testUrlB)}" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;">테스트 열기 ↗</a>
+                      ${roundObj.id === "r1" ? `<a class="n-btn" href="https://cozybeat-v3-ab.vercel.app/edit?v=b" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;color:var(--n-blue);border-color:#B6D8F8;background:var(--n-blue-bg);">✏️ 웹에서 수정 ↗</a>` : ""}
                       <button class="n-btn" onclick="window.copyText('${esc(roundObj.urlB)}', 'B안 URL 복사')" style="padding:3px 8px;font-size:11.8px;">URL 복사</button>
                     </div>
                   ` : `<button class="n-btn" id="regUrlBBtn" style="padding:3px 9px;font-size:11.8px;">+ B안 배포 URL 등록</button>`}
