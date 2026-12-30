@@ -33,7 +33,7 @@
     { id: "kpi_rev", type: "기본", name: "리뷰·문의 분석 (건)", finalGoal: "300건", w2: "300", w3: "300", w4: "300", w5: "300", w6: "300", w7: "300", w8: "300", current: "373건", progress: 100 },
     { id: "kpi_asset", type: "기본", name: "개선 소재 (건)", finalGoal: "20건", w2: "5", w3: "12", w4: "20", w5: "20", w6: "20", w7: "20", w8: "20", current: "20건", progress: 100 },
     { id: "kpi_ab", type: "기본", name: "A/B 테스트 (회)", finalGoal: "5회", w2: "0", w3: "0 (이월)", w4: "1", w5: "3", w6: "4", w7: "5", w8: "5", current: "1회 배포완료", progress: 20 },
-    { id: "kpi_stage", type: "기본", name: "시안 단계", finalGoal: "주 1시안", w2: "v1 배포", w3: "v2·개인4안", w4: "V3 A/B 확정 · 중간발표", w5: "1차 적용", w6: "최종안 적용", w7: "-", w8: "플레이북 · 최종발표", current: "4주차 A/B 배포", progress: 65 },
+    { id: "kpi_stage", type: "기본", name: "시안 단계", finalGoal: "주 1시안", w2: "v1 배포", w3: "v2·개인4안", w4: "V3 A/B · 썸네일 확정 · 중간발표", w5: "1차 적용", w6: "최종안 적용", w7: "-", w8: "플레이북 · 최종발표", current: "4주차 A/B·썸네일 확정", progress: 65 },
     { id: "kpi_survey", type: "1팀 확장", name: "고객 설문 (건)", finalGoal: "100건", w2: "0", w3: "25", w4: "50", w5: "75", w6: "100", w7: "100", w8: "100", current: "25건", progress: 25 },
     { id: "kpi_bounce", type: "1팀 확장", name: "접속 후 10초 이탈률", finalGoal: "35% 이하", w2: "65%", w3: "60%", w4: "55%", w5: "50%", w6: "45%", w7: "40%", w8: "35%", current: "GA4 실측 중", progress: 50 },
     { id: "kpi_scroll", type: "1팀 확장", name: "스크롤 도달률", finalGoal: "100%", w2: "15%", w3: "30%", w4: "40%", w5: "50%", w6: "70%", w7: "80%", w8: "100%", current: "GA4 실측 중", progress: 45 },
@@ -41,6 +41,7 @@
   ],
   officialDocs: [
     { id: "od_1230", title: "[4주차 공식 배포] 1차 A/B 테스트 (A안 강점 /a · B안 신뢰 /b) + GA4/GTM 연동", authors: ["김은혜", "1팀 전체"], week: "4주차", category: "A/B 배포", summary: "노션 4주차 누적 KPI(10초 이탈 55%·스크롤 40%·CTA 18%) 자동 계측 및 7개 구매 버튼 분리 추적 완료", status: "확정", date: "2026-12-30", link: "https://cozybeat-v3-ab.vercel.app/a" },
+    { id: "od_1230_th", title: "[4주차 광고 썸네일] 인스타 3:4(1080×1440px) 선정 2종(장점1·신뢰2) + 후보 4종 보드", authors: ["김은혜", "이정훈", "1팀 전체"], week: "4주차", category: "A/B 배포", summary: "선정: 장점 1(부장님은 모릅니다 → A안) & 신뢰 2(안마의자의 코지마 → B안) · 1080×1440 세이프존 규격 완비", status: "확정", date: "2026-12-30", link: "https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1559-71" },
     { id: "od_1226", title: "[12/26 전체 통합 미팅] 1~6팀 + 본사 총괄 PM 회의록 · 클로바노트(47분)", authors: ["PD님 공유 기준 자료"], week: "3주차", category: "회의록", summary: "실매출 채택 확정 · 일부 공개 결제 상세페이지 개방 · 시니어 디자이너 마스터 페이지 1개 원칙", status: "확정", date: "2026-12-26", link: "https://clovanote.naver.com/s/iti7S4qQwseZ2iK2TzKMjZS" },
     { id: "od_1224", title: "[본사 공식 에셋 441컷] 코지마 4K 연출컷·누끼 드라이브", authors: ["PD님 공유 기준 자료"], week: "3주차", category: "PD님 공유 기준", summary: "본품·미니 441개 원본 · 모델컷_7은 미니 착용컷이므로 본품 사용 금지", status: "확정", date: "2026-12-24", link: "https://drive.google.com/drive/folders/1Wqu6eFjZWd4bxNnlrCSlyi7loIL5G0CA?usp=sharing" },
     { id: "od_1217", title: "[12/17 마포 본사 오프라인 미팅] 코지마 팀장님 · 최아라 디자이너 · PD님 피드백", authors: ["PD님 공유 기준 자료"], week: "2주차", category: "회의록", summary: "첫 화면 신체 부착 직관화 · 작은 글씨 확대 · 중간 CTA GA4 계측 · CS/불량 오인 방지 안내", status: "확정", date: "2026-12-17", link: "https://docs.google.com/spreadsheets/d/1eAfmTbtT04PVYe1woIGLQpbh_zI0-i1qagErUODNsVs/edit?usp=sharing" }
@@ -318,7 +319,7 @@
       deliverables: [
         { id: "pd_w4_1", badge: "공식 배포 A안", title: "🅰️ 1차 A/B — A안 (제품 장점 강조 · 70g 초경량 & 1단계 자극 반전)", desc: "장점 1 썸네일(‘부장님은 모릅니다’) 매칭 · GA4/GTM 실시간 계측 중", url: "https://cozybeat-v3-ab.vercel.app/a" },
         { id: "pd_w4_2", badge: "공식 배포 B안", title: "🅱️ 1차 A/B — B안 (80년 코지마 신뢰 강조 · 안마의자 9년 연속 1위)", desc: "신뢰 2 썸네일(‘안마의자의 코지마, 이번엔 붙입니다’) 매칭 · GA4/GTM 실시간 계측 중", url: "https://cozybeat-v3-ab.vercel.app/b" },
-        { id: "pd_w4_3", badge: "3:4 썸네일 6종", title: "🖼️ 인스타 1080×1440px 선정 썸네일 2종 + 후보 4종 (피그마 & 갤러리)", desc: "선정: 장점 1(스텔스 착용) & 신뢰 2(안마의자 헤리티지) · 세이프존 규격 적용", url: "#tab:ab" },
+        { id: "pd_w4_3", badge: "4주 썸네일 6종", title: "🖼️ [4주차] 인스타 1080×1440px 선정 썸네일 2종 + 후보 4종 (피그마 & PNG 다운로드)", desc: "선정: 장점 1(스텔스 착용 → A안) & 신뢰 2(안마의자 헤리티지 → B안) · 세이프존 규격 적용", url: "#tab:ab:thumbs" },
         { id: "pd_w4_4", badge: "소재 20건 완비", title: "✅ 4주차 누적 KPI ‘개선 소재 20건’ 100% 달성 체크리스트", desc: "상세 신규 개선 섹션 14건 + 1080×1440 광고 썸네일 6종 = 총 20건 증빙", url: "#tab:ab" },
         { id: "pd_w4_5", badge: "중간발표", title: "🎤 12/31(목) 14:00 중간발표 PD 방향 가이드 및 발표 자료", desc: "진단 근거 → V3 개선 구조 → 1차 A/B 설계 및 실전환 검증 로드맵", url: "https://filmep5-hub.vercel.app/midterm/cozybeat-1" },
         { id: "pd_w4_6", badge: "피그마 마스터", title: "🎨 1팀 피그마 시안 변화 과정 & 4주차 A/B 원본 보드", desc: "V3 강점ver + V3 안마의자ver + 1080×1440 썸네일 보드 한눈에 보기", url: "https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1402-1955" }

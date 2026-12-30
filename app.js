@@ -2334,6 +2334,70 @@
         ` : ""}
         </div>
 
+        ${roundObj.id === "r1" ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--n-border);padding-bottom:5px;">
+            <button class="n-sec-toggle" data-sec-toggle="ab_r1_thumbs" style="font-size:15px;font-weight:700;" title="클릭하여 접기/펼치기">
+              <span class="n-caret">${secCaret("ab_r1_thumbs")}</span>
+              <span>🖼️ 4주차 선정 광고 썸네일 2종 (1080 × 1440px · 클릭 시 확대)</span>
+            </button>
+            <a class="n-btn" href="https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1559-71" target="_blank" rel="noopener" style="padding:3px 9px;font-size:12px;">🎨 피그마 썸네일 보드 ↗</a>
+          </div>
+          <div class="n-sec-body ${isSecCollapsed("ab_r1_thumbs") ? "collapsed" : ""}">
+            <div class="thumb-grid-2" style="margin-bottom:10px;">
+              ${selectedThumbs.map(t => {
+                const matchedUrl = buildUtmUrl(t.id, t.matchVariant, "meta_ig", false, roundObj);
+                const dlName = t.matchVariant === "a" ? "A안_장점1_1080x1440.png" : "B안_신뢰2_1080x1440.png";
+                return `
+                  <div class="thumb-card">
+                    <img class="thumb-img-3x4" src="${esc(t.img)}" alt="${esc(t.title)}" onclick="window.zoomImage('${esc(t.img)}', '${esc(t.code)} — ${esc(t.title)}')" />
+                    <div class="thumb-card-body">
+                      <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="n-tag ${t.matchVariant === "a" ? "red" : "blue"}">${esc(t.code)}</span>
+                        <span style="font-size:11.5px;color:var(--n-muted);">${esc(t.matchLabel)}</span>
+                      </div>
+                      <strong style="font-size:13.6px;">${esc(t.title)}</strong>
+                      <div style="font-size:12px;color:var(--n-muted);">${esc(t.memo)}</div>
+                      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:6px;">
+                        <a class="n-btn n-btn-primary" style="font-size:11.8px;padding:4px 8px;" href="${esc(t.img)}" download="${esc(dlName)}">⬇️ PNG 저장</a>
+                        <button class="n-btn" style="font-size:11.8px;padding:4px 8px;" onclick="window.copyText('${esc(matchedUrl)}', '${esc(t.code)} 1차 UTM 복사')">UTM 복사</button>
+                        <a class="n-btn" style="font-size:11.8px;padding:4px 8px;" href="${esc(t.figmaNodeUrl)}" target="_blank" rel="noopener">피그마 ↗</a>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            <details class="n-toggle" style="margin-bottom:14px;">
+              <summary>🖼️ 4주차 제작 후보 썸네일 4종 함께 보기 (1080 × 1440px)</summary>
+              <div class="n-toggle-body">
+                <div class="thumb-grid-4">
+                  ${candidateThumbs.map((t, cIdx) => {
+                    const matchedUrl = buildUtmUrl(t.id, t.matchVariant, "meta_ig", false, roundObj);
+                    const dlName = `4주차_후보_${cIdx + 1}_1080x1440.png`;
+                    return `
+                      <div class="thumb-card">
+                        <img class="thumb-img-3x4" src="${esc(t.img)}" alt="${esc(t.title)}" onclick="window.zoomImage('${esc(t.img)}', '${esc(t.code)} — ${esc(t.title)}')" />
+                        <div class="thumb-card-body">
+                          <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span class="n-tag">${esc(t.code)}</span>
+                            <span style="font-size:11px;color:var(--n-muted);">${esc(t.author)}</span>
+                          </div>
+                          <strong style="font-size:12.6px;">${esc(t.title)}</strong>
+                          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:6px;">
+                            <a class="n-btn" style="font-size:11.3px;padding:3px 7px;" href="${esc(t.img)}" download="${esc(dlName)}">⬇️ 저장</a>
+                            <button class="n-btn" style="font-size:11.3px;padding:3px 7px;" onclick="window.copyText('${esc(matchedUrl)}', '${esc(t.code)} UTM 복사')">UTM</button>
+                            <a class="n-btn" style="font-size:11.3px;padding:3px 7px;" href="${esc(t.figmaNodeUrl)}" target="_blank" rel="noopener">피그마 ↗</a>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            </details>
+          </div>
+        ` : ""}
+
         <details class="n-toggle" ${roundObj.id === "r1" ? "open" : ""}>
           <summary>🔗 ${esc(roundObj.shortTab)} 전용 UTM 추적 링크 복사기 (${esc(roundObj.campaignKey)} 자동 적용)</summary>
           <div class="n-toggle-body">
@@ -2386,6 +2450,7 @@
         <div class="thumb-grid-2">
           ${selectedThumbs.map(t => {
             const matchedUrl = buildUtmUrl(t.id, t.matchVariant, "meta_ig", false, r1);
+            const dlName = t.matchVariant === "a" ? "A안_장점1_1080x1440.png" : "B안_신뢰2_1080x1440.png";
             return `
               <div class="thumb-card">
                 <img class="thumb-img-3x4" src="${esc(t.img)}" alt="${esc(t.title)}" onclick="window.zoomImage('${esc(t.img)}', '${esc(t.code)} — ${esc(t.title)}')" />
@@ -2396,8 +2461,9 @@
                   </div>
                   <strong style="font-size:13.8px;">${esc(t.title)}</strong>
                   <div style="font-size:12px;color:var(--n-muted);">${esc(t.memo)}</div>
-                  <div style="display:flex;gap:6px;margin-top:auto;padding-top:6px;">
-                    <button class="n-btn n-btn-primary" style="font-size:12px;padding:4px 9px;" onclick="window.copyText('${esc(matchedUrl)}', '${esc(t.code)} 1차 UTM 복사')">1차 UTM 복사</button>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px;">
+                    <a class="n-btn n-btn-primary" style="font-size:12px;padding:4px 9px;" href="${esc(t.img)}" download="${esc(dlName)}">⬇️ PNG 저장</a>
+                    <button class="n-btn" style="font-size:12px;padding:4px 9px;" onclick="window.copyText('${esc(matchedUrl)}', '${esc(t.code)} 1차 UTM 복사')">1차 UTM 복사</button>
                     <a class="n-btn" style="font-size:12px;padding:4px 9px;" href="${esc(t.figmaNodeUrl)}" target="_blank" rel="noopener">피그마 ↗</a>
                   </div>
                 </div>
@@ -2480,7 +2546,7 @@
       `;
     }
 
-    const abFoldIds = roundObj ? ["ab_links", "ab_ga4"] : (ui.abSubTab === "thumbs" ? ["th_selected", "th_candidates"] : []);
+    const abFoldIds = roundObj ? (roundObj.id === "r1" ? ["ab_links", "ab_r1_thumbs", "ab_ga4"] : ["ab_links", "ab_ga4"]) : (ui.abSubTab === "thumbs" ? ["th_selected", "th_candidates"] : []);
     root.innerHTML = `
       <div class="n-page-header">
         <div class="n-page-header-main">
@@ -2497,7 +2563,7 @@
           const ico = r.status === "완료" ? "✅ " : (r.status === "진행중" ? "🟢 " : "");
           return `<button class="n-db-tab ${ui.abSubTab === r.id ? "active" : ""}" data-ab-sub="${esc(r.id)}">${ico}${esc(r.shortTab)}</button>`;
         }).join("")}
-        <button class="n-db-tab ${ui.abSubTab === "thumbs" ? "active" : ""}" data-ab-sub="thumbs">🖼️ 썸네일 6종</button>
+        <button class="n-db-tab ${ui.abSubTab === "thumbs" ? "active" : ""}" data-ab-sub="thumbs">🖼️ 4주 썸네일 6종</button>
         <button class="n-db-tab ${ui.abSubTab === "assets" ? "active" : ""}" data-ab-sub="assets">✅ 소재 (${doneAssets}/${state.assets20.length})</button>
       </div>
 
@@ -3036,7 +3102,7 @@
           <h1 class="n-page-title">주차별 PD님 · 본사 보고 메뉴판</h1>
           <p class="n-page-desc">매주 PD님 미팅 및 중간·최종 발표 때 여러 창을 띄울 필요 없이, 주차별 핵심 성과·시안·증빙·확인 안건을 한 화면에서 바로 시연하고 공유하는 메뉴판입니다.</p>
         </div>
-        ${renderFoldAllBtn(["pd_summary", "pd_deliv", "pd_agenda"])}
+        ${renderFoldAllBtn(wk.weekKey === "w4" ? ["pd_summary", "pd_deliv", "pd_w4_thumbs", "pd_agenda"] : ["pd_summary", "pd_deliv", "pd_agenda"])}
       </div>
 
       <div class="n-db-tabs">
@@ -3109,6 +3175,45 @@
         </table>
       </div>
       </div>
+
+      ${wk.weekKey === "w4" ? `
+        <div class="n-h2 ${isSecCollapsed("pd_w4_thumbs") ? "is-collapsed" : ""}">
+          <button class="n-sec-toggle" data-sec-toggle="pd_w4_thumbs" title="클릭하여 접기/펼치기">
+            <span class="n-caret">${secCaret("pd_w4_thumbs")}</span>
+            <span>🖼️ 4주차 광고 썸네일 (선정 2종 · 1080 × 1440px)</span>
+          </button>
+          <div style="display:flex;gap:6px;">
+            <button class="n-btn" data-jump-tab="ab:thumbs">후보 포함 전체 6종 보기 →</button>
+            <a class="n-btn" href="https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1559-71" target="_blank" rel="noopener">피그마 보드 ↗</a>
+          </div>
+        </div>
+        <div class="n-sec-body ${isSecCollapsed("pd_w4_thumbs") ? "collapsed" : ""}">
+          <div class="thumb-grid-2">
+            ${SEED.thumbnails.filter(t => t.selected).map(t => {
+              const dlName = t.matchVariant === "a" ? "A안_장점1_1080x1440.png" : "B안_신뢰2_1080x1440.png";
+              const matchedUrl = buildUtmUrl(t.id, t.matchVariant, "meta_ig", false, state.abTests[0]);
+              return `
+                <div class="thumb-card">
+                  <img class="thumb-img-3x4" src="${esc(t.img)}" alt="${esc(t.title)}" onclick="window.zoomImage('${esc(t.img)}', '${esc(t.code)} — ${esc(t.title)}')" />
+                  <div class="thumb-card-body">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                      <span class="n-tag ${t.matchVariant === "a" ? "red" : "blue"}">${esc(t.code)}</span>
+                      <span style="font-size:11.5px;color:var(--n-muted);">${esc(t.matchLabel)}</span>
+                    </div>
+                    <strong style="font-size:13.6px;">${esc(t.title)}</strong>
+                    <div style="font-size:12px;color:var(--n-muted);">${esc(t.memo)}</div>
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:6px;">
+                      <a class="n-btn n-btn-primary" style="font-size:11.8px;padding:4px 8px;" href="${esc(t.img)}" download="${esc(dlName)}">⬇️ PNG 저장</a>
+                      <button class="n-btn" style="font-size:11.8px;padding:4px 8px;" onclick="window.copyText('${esc(matchedUrl)}', '${esc(t.code)} 1차 UTM 복사')">1차 UTM 복사</button>
+                      <a class="n-btn" style="font-size:11.8px;padding:4px 8px;" href="${esc(t.figmaNodeUrl)}" target="_blank" rel="noopener">피그마 ↗</a>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      ` : ""}
 
       <div class="n-h2 ${isSecCollapsed("pd_agenda") ? "is-collapsed" : ""}">
         <button class="n-sec-toggle" data-sec-toggle="pd_agenda" title="클릭하여 접기/펼치기">
@@ -3196,7 +3301,10 @@
     });
     root.querySelectorAll("[data-jump-tab]").forEach(btn => {
       btn.onclick = () => {
-        ui.tab = btn.dataset.jumpTab;
+        const raw = btn.dataset.jumpTab || "home";
+        const [t, sub] = raw.split(":");
+        ui.tab = t;
+        if (t === "ab" && sub) ui.abSubTab = sub;
         window.scrollTo({ top: 0, behavior: "smooth" });
         render();
       };
