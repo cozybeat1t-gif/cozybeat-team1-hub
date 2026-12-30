@@ -3,72 +3,82 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>코지비트 마케팅 1팀 통합 허브 | 필메프 5기</title>
+  <title>⚡ 코지비트 1팀 통합 대시보드</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="hub-shell">
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-mark">1T</div>
-        <div class="brand-text">
-          <strong>코지비트 1팀 허브</strong>
-          <span>복정제형(코지마) · 필메프 5기</span>
+  <div class="notion-app">
+    <aside class="n-sidebar">
+      <div class="n-workspace">
+        <span class="n-ws-icon">⚡</span>
+        <div>
+          <strong>코지비트 1팀</strong>
+          <small>복정제형 · 필메프 5기</small>
         </div>
       </div>
 
-      <div class="nav-group-label">워크스페이스</div>
-      <button class="nav-btn active" data-tab="home">🏠 홈 · 컨트롤타워</button>
-      <button class="nav-btn" data-tab="compare">📱 팀원 시안 비교 보드 <span class="nav-badge">5종</span></button>
-      <button class="nav-btn" data-tab="master">🧩 마스터 페이지 조립기 <span class="nav-badge">NEW</span></button>
-      <button class="nav-btn" data-tab="thumbs">🎯 썸네일 피드 &amp; A/B 퍼널</button>
+      <div class="n-nav-section">페이지</div>
+      <button class="n-nav-item active" data-tab="home">
+        <span class="n-ico">🏠</span><span>대시보드 홈</span>
+      </button>
+      <button class="n-nav-item" data-tab="ab">
+        <span class="n-ico">🧪</span><span>A/B 테스트 · 소재 20건</span>
+        <span class="n-pill">4주차</span>
+      </button>
+      <button class="n-nav-item" data-tab="tools">
+        <span class="n-ico">💬</span><span>리뷰 261건 · 심의 검수</span>
+      </button>
 
-      <div class="nav-group-label">데이터 &amp; 심의 검수</div>
-      <button class="nav-btn" data-tab="reviews">💬 리뷰 261건 &amp; 진단 30건</button>
-      <button class="nav-btn" data-tab="compliance">🛡️ EMS 심의 · 글로벌 검수기</button>
+      <div class="n-nav-section" style="margin-top:12px;">공식 채널 바로가기</div>
+      <a class="n-ext-link" href="https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1402-1955" target="_blank" rel="noopener">
+        <span class="n-ico">🎨</span><span>1팀 피그마 원본 ↗</span>
+      </a>
+      <a class="n-ext-link" href="https://cozybeat-v3-ab.vercel.app/a" target="_blank" rel="noopener">
+        <span class="n-ico">🅰️</span><span>공식 A안 (강점) ↗</span>
+      </a>
+      <a class="n-ext-link" href="https://cozybeat-v3-ab.vercel.app/b" target="_blank" rel="noopener">
+        <span class="n-ico">🅱️</span><span>공식 B안 (신뢰) ↗</span>
+      </a>
+      <a class="n-ext-link" href="https://analytics.google.com/" target="_blank" rel="noopener">
+        <span class="n-ico">📊</span><span>GA4 애널리틱스 ↗</span>
+      </a>
+      <a class="n-ext-link" href="https://www.notion.so/434df026f1f981f38c8cd54b589144ed" target="_blank" rel="noopener">
+        <span class="n-ico">📝</span><span>기존 팀 노션 ↗</span>
+      </a>
 
-      <div class="nav-group-label">운영 &amp; 아카이브</div>
-      <button class="nav-btn" data-tab="kpi">📊 1팀 KPI &amp; 회의록 자료실</button>
-
-      <div class="sidebar-footer">
-        <div class="actor-label">현재 작업자 선택 (기록용)</div>
-        <div class="actor-grid" id="actorGrid"></div>
-        <div class="sync-pill">
-          <span class="sync-dot"></span>
-          <span id="syncStatusText">서버 동기화 연결됨</span>
+      <div class="n-sidebar-bottom">
+        <div class="n-nav-section" style="padding-left:4px;">내 이름 선택 (수정자 표시)</div>
+        <div class="n-actor-grid" id="actorGrid"></div>
+        <div class="n-sync-row">
+          <span class="n-dot" id="syncDot"></span>
+          <span id="syncStatusText">공용 저장소 연결 중...</span>
         </div>
       </div>
     </aside>
 
-    <div class="main-col">
-      <header class="topbar">
-        <div class="topbar-title">
-          <h1 id="pageTitle">홈 · 1팀 통합 컨트롤타워</h1>
-          <p id="pageSub">노션 일정 · 피그마 시안 5종 · 리뷰 261건 · 심의 검수를 한곳에서 관리합니다</p>
-        </div>
-        <div class="topbar-actions">
-          <button class="btn btn-lock" id="lockBtn">🔒 읽기 전용 (잠금 해제)</button>
-          <a class="btn" href="https://www.notion.so/434df026f1f981f38c8cd54b589144ed" target="_blank" rel="noopener">⚡ 1팀 노션 ↗</a>
-          <a class="btn" href="https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho" target="_blank" rel="noopener">🎨 1팀 피그마 ↗</a>
-          <button class="btn btn-primary" id="saveAllBtn">💾 변경사항 저장</button>
+    <div class="n-main">
+      <header class="n-topbar">
+        <div class="n-breadcrumb" id="breadcrumb">⚡ 코지비트 1팀 / 🏠 대시보드 홈</div>
+        <div class="n-top-actions">
+          <button class="n-btn" id="refreshCloudBtn" title="팀원이 방금 수정한 최신 내용 불러오기">🔄 새로고침</button>
+          <button class="n-btn" id="notionSyncBtn" title="노션 API 양방향 연동 설정">🔗 노션 연동</button>
+          <button class="n-btn n-lock" id="lockBtn">🔒 읽기 전용 (잠금 해제)</button>
+          <button class="n-btn n-btn-primary" id="saveAllBtn">저장</button>
         </div>
       </header>
 
-      <main class="content" id="viewRoot"></main>
+      <main class="n-page" id="viewRoot"></main>
     </div>
   </div>
 
-  <!-- Image Lightbox / PIN Modal -->
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal-box" id="modalBox"></div>
   </div>
-
   <div class="toast" id="toast"></div>
 
   <script src="./hub_seed.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
-

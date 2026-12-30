@@ -1,11 +1,13 @@
 {
   "tasks": [
     {
-      "id": "nt_39",
+      "id": "notion_434df026f1f981e19088c8ec3285f1b2",
+      "notionPageId": "434df026-f1f9-81e1-9088-c8ec3285f1b2",
       "title": "1차 PD 미팅",
       "status": "완료",
+      "done": true,
       "category": "일정",
-      "date": "2026-12-10",
+      "date": "2026-12-11",
       "assignees": [
         "1팀 전체"
       ],
@@ -14,9 +16,41 @@
       "notionUrl": "https://app.notion.com/p/434df026f1f981e19088c8ec3285f1b2"
     },
     {
-      "id": "nt_21",
+      "id": "notion_434df026f1f9813d9b9ae683c0450a66",
+      "notionPageId": "434df026-f1f9-813d-9b9a-e683c0450a66",
+      "title": "멘토링 (1주차)",
+      "status": "완료",
+      "done": true,
+      "category": "일정",
+      "date": "2026-12-12",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "권해영 멘토 · ZEP 미팅룸2",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f9813d9b9ae683c0450a66"
+    },
+    {
+      "id": "notion_434df026f1f9816f9236c14d23a46e34",
+      "notionPageId": "434df026-f1f9-816f-9236-c14d23a46e34",
+      "title": "팀 회의",
+      "status": "완료",
+      "done": true,
+      "category": "일정",
+      "date": "2026-12-13",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "안건: 3C · 진행 방향 · 고객조사 · 이해 안 되는 부분 · AI 팀계정 / 추가: 요약봇·대시보드 · KPI / 시작 전 영상 촬영 후 슬랙",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f9816f9236c14d23a46e34"
+    },
+    {
+      "id": "notion_436df026f1f9810ea13ac623671aa668",
+      "notionPageId": "436df026-f1f9-810e-a13a-c623671aa668",
       "title": "팀 회의 (12/14)",
       "status": "완료",
+      "done": true,
       "category": "일정",
       "date": "2026-12-14",
       "assignees": [
@@ -27,9 +61,11 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f9810ea13ac623671aa668"
     },
     {
-      "id": "nt_24",
+      "id": "notion_436df026f1f981f78f74fd09ce58a093",
+      "notionPageId": "436df026-f1f9-81f7-8f74-fd09ce58a093",
       "title": "GA4 이벤트 추적 대리 세팅 본사에 요청하기",
       "status": "할 일",
+      "done": false,
       "category": "할 일",
       "date": "2026-12-14",
       "assignees": [
@@ -40,9 +76,11 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f981f78f74fd09ce58a093"
     },
     {
-      "id": "nt_25",
+      "id": "notion_436df026f1f981dc97bdc834cdc2d432",
+      "notionPageId": "436df026-f1f9-81dc-97bd-c834cdc2d432",
       "title": "AI 구독 완료 · 안티그래비티 팀계정 (Google AI Ultra)",
       "status": "완료",
+      "done": true,
       "category": "일정",
       "date": "2026-12-14",
       "assignees": [
@@ -53,9 +91,11 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f981dc97bdc834cdc2d432"
     },
     {
-      "id": "nt_33",
+      "id": "notion_436df026f1f9814a9f01e31956d55176",
+      "notionPageId": "436df026-f1f9-814a-9f01-e31956d55176",
       "title": "각자 맡을 파트 한 줄 답글 (리뷰 300 · 진단 30 · 카피·시안 v1 · Vercel 세팅)",
       "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-14",
       "assignees": [
@@ -66,9 +106,11 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f9814a9f01e31956d55176"
     },
     {
-      "id": "nt_17",
+      "id": "notion_436df026f1f9812da48deb583c5bb1e2",
+      "notionPageId": "436df026-f1f9-812d-a48d-eb583c5bb1e2",
       "title": "각자 할당된 리뷰 검수",
       "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-15",
       "assignees": [
@@ -79,22 +121,11 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f9812da48deb583c5bb1e2"
     },
     {
-      "id": "nt_18",
-      "title": "리뷰 300건 최종 보고용",
-      "status": "완료",
-      "category": "마감",
-      "date": "2026-12-15",
-      "assignees": [
-        "김은혜"
-      ],
-      "note": "1팀 회의 할 일 정리 · 원문 \"화 자정 12시\" → 화요일 밤 12시(수 00:00)로 넣음 · 다르면 고치기",
-      "link": "https://cozybeat-review-analysis.vercel.app/report/",
-      "notionUrl": "https://app.notion.com/p/436df026f1f98186b1fdecb7b6a9a7fd"
-    },
-    {
-      "id": "nt_19",
+      "id": "notion_436df026f1f98198aad1e7d1e59ef485",
+      "notionPageId": "436df026-f1f9-8198-aad1-e7d1e59ef485",
       "title": "부족한 점 각 15개",
       "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-15",
       "assignees": [
@@ -107,9 +138,26 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f98198aad1e7d1e59ef485"
     },
     {
-      "id": "nt_16",
+      "id": "notion_434df026f1f981568b5bc99525f52cca",
+      "notionPageId": "434df026-f1f9-8156-8b5b-c99525f52cca",
+      "title": "지출증빙 (1주차분)",
+      "status": "완료",
+      "done": true,
+      "category": "마감",
+      "date": "2026-12-15",
+      "assignees": [
+        "김소영"
+      ],
+      "note": "매주 화 10:00까지 전주 집행 증빙 (이슬님 12/11 공지)",
+      "link": "https://docs.google.com/spreadsheets/d/1tKvHLPxkjcFU-LRtCzm9mT7oNi1832uTLcgQ8EszMgs/edit",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981568b5bc99525f52cca"
+    },
+    {
+      "id": "notion_436df026f1f98101891ce13bc4496a6a",
+      "notionPageId": "436df026-f1f9-8101-891c-e13bc4496a6a",
       "title": "부족한 점 최종본",
       "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-16",
       "assignees": [
@@ -120,9 +168,26 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f98101891ce13bc4496a6a"
     },
     {
-      "id": "nt_20",
+      "id": "notion_436df026f1f98186b1fdecb7b6a9a7fd",
+      "notionPageId": "436df026-f1f9-8186-b1fd-ecb7b6a9a7fd",
+      "title": "리뷰 300건 최종 보고용",
+      "status": "완료",
+      "done": true,
+      "category": "마감",
+      "date": "2026-12-16",
+      "assignees": [
+        "김은혜"
+      ],
+      "note": "1팀 회의 할 일 정리 · 원문 \"화 자정 12시\" → 화요일 밤 12시(수 00:00)로 넣음 · 다르면 고치기",
+      "link": "https://cozybeat-review-analysis.vercel.app/report/",
+      "notionUrl": "https://app.notion.com/p/436df026f1f98186b1fdecb7b6a9a7fd"
+    },
+    {
+      "id": "notion_436df026f1f981dc9a64e054d6e267ef",
+      "notionPageId": "436df026-f1f9-81dc-9a64-e054d6e267ef",
       "title": "소재 포함해서 시안 만들기",
       "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-16",
       "assignees": [
@@ -133,9 +198,11 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f981dc9a64e054d6e267ef"
     },
     {
-      "id": "nt_32",
+      "id": "notion_436df026f1f9810fa23ee977ea047a0e",
+      "notionPageId": "436df026-f1f9-810f-a23e-e977ea047a0e",
       "title": "3\\~8주차 누적 KPI 확정표 (팀별 세부 KPI 포함)",
       "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-16",
       "assignees": [
@@ -146,9 +213,11 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f9810fa23ee977ea047a0e"
     },
     {
-      "id": "nt_34",
+      "id": "notion_436df026f1f9817ba9ded7c31aa14e59",
+      "notionPageId": "436df026-f1f9-817b-a9de-d7c31aa14e59",
       "title": "부족점 진단 30건 + 리뷰·문의 300건 1차 분석본 (Vercel 링크)",
       "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-16",
       "assignees": [
@@ -159,9 +228,11 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f9817ba9ded7c31aa14e59"
     },
     {
-      "id": "nt_35",
+      "id": "notion_436df026f1f981ab9250d138d5fe8fbe",
+      "notionPageId": "436df026-f1f9-81ab-9250-d138d5fe8fbe",
       "title": "본사 미팅 질문 5개 이내",
       "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-16",
       "assignees": [
@@ -172,9 +243,26 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f981ab9250d138d5fe8fbe"
     },
     {
-      "id": "nt_36",
+      "id": "notion_434df026f1f981d09e88da1b4afa0020",
+      "notionPageId": "434df026-f1f9-81d0-9e88-da1b4afa0020",
+      "title": "2주차 PD 미팅 (본사 · 1·2팀 함께)",
+      "status": "완료",
+      "done": true,
+      "category": "일정",
+      "date": "2026-12-17",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "확정 (12/14) · PD님과 1·2팀 함께 · 마포 복정제형 본사(새창로4라길 7 · 도착 후 로비 안내) · 신정민 팀장님은 학교 일정으로 불참 (PD님 반영 · 1팀은 가능한 사람 참석 · 미팅 내용은 PD님이 공유) · 준비: 12/16 제출본(세부 KPI 표 · 진단·리뷰 분석 · 본사 질문) + 시안 v1 초안 · VOC 20% 감소 집계 가능 여부 꼭 묻기",
+      "link": "https://cozybeat-1team.vercel.app/",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981d09e88da1b4afa0020"
+    },
+    {
+      "id": "notion_436df026f1f981aba88bd913e43fa17d",
+      "notionPageId": "436df026-f1f9-81ab-a88b-d913e43fa17d",
       "title": "주차별 KPI 최종 확정 + 시안 v1(소재 5건) 공개",
       "status": "진행 중",
+      "done": false,
       "category": "마감",
       "date": "2026-12-18",
       "assignees": [
@@ -185,9 +273,26 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f981aba88bd913e43fa17d"
     },
     {
-      "id": "nt_22",
+      "id": "notion_434df026f1f98112ad49d9c54888a0a6",
+      "notionPageId": "434df026-f1f9-8112-ad49-d9c54888a0a6",
+      "title": "CFR 제출 (2주차)",
+      "status": "완료",
+      "done": true,
+      "category": "마감",
+      "date": "2026-12-18",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "매주 금 23:59 (이슬님 12/11 공지) · 피드백 설문까지 해야 제출 · 12/21 지연 제출 완료 (이슬님 12/21 DM 마감 23:00)",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f98112ad49d9c54888a0a6"
+    },
+    {
+      "id": "notion_436df026f1f981249a7ada4dbf616809",
+      "notionPageId": "436df026-f1f9-8124-9a7a-da4dbf616809",
       "title": "1·2팀 KPI 얼라인 + 다음 주 계획 멘토님께 공유",
       "status": "할 일",
+      "done": false,
       "category": "할 일",
       "date": "2026-12-19",
       "assignees": [
@@ -198,9 +303,26 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f981249a7ada4dbf616809"
     },
     {
-      "id": "nt_26",
+      "id": "notion_434df026f1f981f092d0d84e85341710",
+      "notionPageId": "434df026-f1f9-81f0-92d0-d84e85341710",
+      "title": "멘토링 (2주차)",
+      "status": "완료",
+      "done": true,
+      "category": "일정",
+      "date": "2026-12-20",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "정민님 12/15 14:33 답글 (일요일 11:00\\~13:00 고정) · 멘토님 확정 전",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981f092d0d84e85341710"
+    },
+    {
+      "id": "notion_436df026f1f981039c2fd98b16530de6",
+      "notionPageId": "436df026-f1f9-8103-9c2f-d98b16530de6",
       "title": "시안 v2 (소재 12) 확정 · 가설 수립 · 여러 안 뽑기 · 표현 사전 감수",
       "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-21",
       "assignees": [
@@ -211,9 +333,26 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f981039c2fd98b16530de6"
     },
     {
-      "id": "nt_8",
+      "id": "notion_434df026f1f981ec9a90e5396dfa2872",
+      "notionPageId": "434df026-f1f9-81ec-9a90-e5396dfa2872",
+      "title": "지출증빙 (2주차분)",
+      "status": "완료",
+      "done": true,
+      "category": "마감",
+      "date": "2026-12-22",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "매주 화 10:00까지 전주 집행 증빙 (이슬님 12/11 공지)",
+      "link": "https://docs.google.com/spreadsheets/d/1tKvHLPxkjcFU-LRtCzm9mT7oNi1832uTLcgQ8EszMgs/edit",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981ec9a90e5396dfa2872"
+    },
+    {
+      "id": "notion_440df026f1f9813db0dac388a7e2c7d1",
+      "notionPageId": "440df026-f1f9-813d-b0da-c388a7e2c7d1",
       "title": "플로우 정하기 · GIF 촬영",
       "status": "완료",
+      "done": true,
       "category": "일정",
       "date": "2026-12-23",
       "assignees": [
@@ -224,9 +363,11 @@
       "notionUrl": "https://app.notion.com/p/440df026f1f9813db0dac388a7e2c7d1"
     },
     {
-      "id": "nt_13",
+      "id": "notion_43ddf026f1f9817db408d797125223ab",
+      "notionPageId": "43ddf026-f1f9-817d-b408-d797125223ab",
       "title": "팀 회의 (오프라인)",
       "status": "완료",
+      "done": true,
       "category": "일정",
       "date": "2026-12-23",
       "assignees": [
@@ -237,9 +378,11 @@
       "notionUrl": "https://app.notion.com/p/43ddf026f1f9817db408d797125223ab"
     },
     {
-      "id": "nt_7",
+      "id": "notion_440df026f1f981298843c7f711fae01b",
+      "notionPageId": "440df026-f1f9-8129-8843-c7f711fae01b",
       "title": "레퍼런스 찾기 & 소재 (바로 붙일 수 있게)",
-      "status": "할 일",
+      "status": "완료",
+      "done": true,
       "category": "일정",
       "date": "2026-12-24",
       "assignees": [
@@ -250,9 +393,11 @@
       "notionUrl": "https://app.notion.com/p/440df026f1f981298843c7f711fae01b"
     },
     {
-      "id": "nt_12",
+      "id": "notion_43ddf026f1f9813fb77cdff4df487837",
+      "notionPageId": "43ddf026-f1f9-813f-b77c-dff4df487837",
       "title": "강점 워크샵 (온라인 · 전체)",
       "status": "완료",
+      "done": true,
       "category": "일정",
       "date": "2026-12-24",
       "assignees": [
@@ -263,9 +408,11 @@
       "notionUrl": "https://app.notion.com/p/43ddf026f1f9813fb77cdff4df487837"
     },
     {
-      "id": "nt_0",
+      "id": "notion_440df026f1f9810b9524ebf1adcdac60",
+      "notionPageId": "440df026-f1f9-810b-9524-ebf1adcdac60",
       "title": "멘토링 과제: 자소서 경험 한 줄 · 3C4P 댓글 등록",
-      "status": "할 일",
+      "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-25",
       "assignees": [
@@ -276,9 +423,11 @@
       "notionUrl": "https://app.notion.com/p/440df026f1f9810b9524ebf1adcdac60"
     },
     {
-      "id": "nt_4",
+      "id": "notion_440df026f1f981a58d7feaeeeeb3691c",
+      "notionPageId": "440df026-f1f9-81a5-8d7f-eaeeeeb3691c",
       "title": "멘토링 과제: 링크드인 프로필 · 게시물 1개",
-      "status": "할 일",
+      "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-25",
       "assignees": [
@@ -291,9 +440,11 @@
       "notionUrl": "https://app.notion.com/p/440df026f1f981a58d7feaeeeeb3691c"
     },
     {
-      "id": "nt_5",
+      "id": "notion_440df026f1f9810aa792ea993a68644b",
+      "notionPageId": "440df026-f1f9-810a-a792-ea993a68644b",
       "title": "V3 만들기 (정민님 · 18시까지) & 전체 검수",
-      "status": "할 일",
+      "status": "완료",
+      "done": true,
       "category": "일정",
       "date": "2026-12-25",
       "assignees": [
@@ -305,9 +456,26 @@
       "notionUrl": "https://app.notion.com/p/440df026f1f9810aa792ea993a68644b"
     },
     {
-      "id": "nt_9",
+      "id": "notion_434df026f1f981f5ab83e26dfa2d2163",
+      "notionPageId": "434df026-f1f9-81f5-ab83-e26dfa2d2163",
+      "title": "CFR 제출 (3주차)",
+      "status": "완료",
+      "done": true,
+      "category": "마감",
+      "date": "2026-12-25",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "매주 금 23:59 (이슬님 12/11 공지) · 피드백 설문까지 해야 제출",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981f5ab83e26dfa2d2163"
+    },
+    {
+      "id": "notion_440df026f1f981ba97b6c3af58efd4a9",
+      "notionPageId": "440df026-f1f9-81ba-97b6-c3af58efd4a9",
       "title": "제출할 시안 만들기 (ZEP 미팅 후)",
-      "status": "할 일",
+      "status": "완료",
+      "done": true,
       "category": "일정",
       "date": "2026-12-26",
       "assignees": [
@@ -318,22 +486,26 @@
       "notionUrl": "https://app.notion.com/p/440df026f1f981ba97b6c3af58efd4a9"
     },
     {
-      "id": "nt_14",
+      "id": "notion_43ddf026f1f98169b80de11e45858508",
+      "notionPageId": "43ddf026-f1f9-8169-b80d-e11e45858508",
       "title": "PD님 공유 받기: 중계 페이지 광고 대리 세팅 가능 여부 · 요청 양식",
-      "status": "할 일",
+      "status": "완료",
+      "done": true,
       "category": "할 일",
       "date": "2026-12-26",
       "assignees": [
         "김은혜"
       ],
-      "note": "PD님 12/21 12:12 DM · 12/23(수) 본사 미팅에서 확인 후 공유 예정이었음 · 12/22 PD 미팅이 12/26(토)로 옮겨져 그때 확인하는 것으로 이동 (은혜님 12/22) · 그 전에는 1팀 중계 페이지와 자체 GA4 세팅 먼저 진행",
+      "note": "PD님 12/28 21:42 PJ 채널 답변: 테스트 광고 대리 세팅 가능 · 보낼 것 ① 광고 소재 ② 중계 페이지 URL ③ 희망 일정 (팀 채널이나 DM) · GA4 · GTM은 팀 구글 계정으로 직접 연동 · 이전 기록: PD님 12/21 12:12 DM에서 확인 후 공유 예정이었음",
       "link": "",
       "notionUrl": "https://app.notion.com/p/43ddf026f1f98169b80de11e45858508"
     },
     {
-      "id": "nt_15",
+      "id": "notion_43cdf026f1f981258044cbe75e6fde8a",
+      "notionPageId": "43cdf026-f1f9-8125-8044-cbe75e6fde8a",
       "title": "3주차 프로젝트 온라인 통합 미팅 (PD · 코지비트 1·2팀 + 해외시딩 3·4팀)",
-      "status": "할 일",
+      "status": "완료",
+      "done": true,
       "category": "일정",
       "date": "2026-12-26",
       "assignees": [
@@ -344,9 +516,11 @@
       "notionUrl": "https://app.notion.com/p/43cdf026f1f981258044cbe75e6fde8a"
     },
     {
-      "id": "nt_6",
+      "id": "notion_440df026f1f9811da66ad92f4ff7a3a4",
+      "notionPageId": "440df026-f1f9-811d-a66a-d92f4ff7a3a4",
       "title": "시안 다듬기 (정훈님)",
-      "status": "할 일",
+      "status": "완료",
+      "done": true,
       "category": "일정",
       "date": "2026-12-27",
       "assignees": [
@@ -357,9 +531,56 @@
       "notionUrl": "https://app.notion.com/p/440df026f1f9811da66ad92f4ff7a3a4"
     },
     {
-      "id": "nt_1",
+      "id": "notion_434df026f1f98125bd66ec69e7ae323b",
+      "notionPageId": "434df026-f1f9-8125-bd66-ec69e7ae323b",
+      "title": "멘토링 (3주차)",
+      "status": "완료",
+      "done": true,
+      "category": "일정",
+      "date": "2026-12-27",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "정민님 12/15 14:33 답글 (일요일 11:00\\~13:00 고정) · 멘토님 확정 전",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f98125bd66ec69e7ae323b"
+    },
+    {
+      "id": "notion_445df026f1f98112a7fee8f549224485",
+      "notionPageId": "445df026-f1f9-8112-a7fe-e8f549224485",
+      "title": "멘토링 과제: 상세페이지 구간별 기획의도 · A/B 평가 기준 정리",
+      "status": "완료",
+      "done": true,
+      "category": "마감",
+      "date": "2026-12-28",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "멘토님 12/28 01:06 1팀 채널 글 · 12/28(월)까지 · 형식: 목적 - 기존 상세페이지(AS-IS) - 설계의도(TO-BE)",
+      "link": "https://5-hba1856.slack.com/archives/C0CQKJQ70AF/p1798387609479479",
+      "notionUrl": "https://app.notion.com/p/445df026f1f98112a7fee8f549224485"
+    },
+    {
+      "id": "notion_445df026f1f98171bc6ffc1ad0e92cf4",
+      "notionPageId": "445df026-f1f9-8171-bc6f-fc1ad0e92cf4",
+      "title": "멘토링 과제: 세부 KPI 확정 요청 DM (정민님 → PD님)",
+      "status": "완료",
+      "done": true,
+      "category": "마감",
+      "date": "2026-12-28",
+      "assignees": [
+        "신정민"
+      ],
+      "note": "멘토님 12/28 01:06 1팀 채널 글 · 12/28(월)까지 · 답변 기한을 함께 적기",
+      "link": "https://5-hba1856.slack.com/archives/C0CQKJQ70AF/p1798387609479479",
+      "notionUrl": "https://app.notion.com/p/445df026f1f98171bc6ffc1ad0e92cf4"
+    },
+    {
+      "id": "notion_440df026f1f981288cb6ef2b7d2183f5",
+      "notionPageId": "440df026-f1f9-8128-8cb6-ef2b7d2183f5",
       "title": "중간발표 발표팀 투표",
-      "status": "할 일",
+      "status": "완료",
+      "done": true,
       "category": "일정",
       "date": "2026-12-28",
       "assignees": [
@@ -370,9 +591,11 @@
       "notionUrl": "https://app.notion.com/p/440df026f1f981288cb6ef2b7d2183f5"
     },
     {
-      "id": "nt_3",
+      "id": "notion_440df026f1f98199a9e1f98a4c6fc2eb",
+      "notionPageId": "440df026-f1f9-8199-a9e1-f98a4c6fc2eb",
       "title": "중간발표 자료 제출 (PPT 5\\~7장 PDF + 부록 1차 결과물)",
-      "status": "할 일",
+      "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-28",
       "assignees": [
@@ -383,35 +606,56 @@
       "notionUrl": "https://app.notion.com/p/440df026f1f98199a9e1f98a4c6fc2eb"
     },
     {
-      "id": "nt_29",
+      "id": "notion_436df026f1f9818989aece60f0d8e065",
+      "notionPageId": "436df026-f1f9-8189-89ae-ce60f0d8e065",
       "title": "A/B 1차 (3주차에서 이월) · 중계 페이지 + GA4 · 적용안 확정 (소재 20)",
       "status": "할 일",
+      "done": false,
       "category": "마감",
       "date": "2026-12-28",
       "assignees": [
         "1팀 전체"
       ],
-      "note": "PD님 12/14 8주 마일스톤 4주차 · 12/21 사측 조율로 3주차 A/B 1차가 이 주로 이월 · A/B 총 5회는 그대로 · 한 주에 1회씩 4\\~8주차로 나눔 (12/21 은혜님 정리 · 12/23 합동 미팅에서 PD님 확인) · 날짜는 주 기간만 받음",
+      "note": "PD님 12/28 21:42 PJ 채널 안내: 순서는 중계 페이지 배포 · GA4 · GTM 연동 → 오가닉 배포 + PD님 대리 광고 → A/B CTA 클릭률 비교 → 쿠팡이나 스마트스토어로 연결 · 광고는 소재 · 중계 페이지 URL · 희망 일정을 PD님께 전달 · 오가닉 배포는 바로 시작 가능 · 테스트 중 구매 버튼은 한 채널로 고정하거나 채널별로 나눠 기록 · 이전 기록: PD님 12/14 마일스톤 4주차 · 12/21 사측 조율로 3주차 A/B 1차가 이 주로 이월 · 총 5회 그대로 · 날짜는 주 기간만 받음",
       "link": "",
       "notionUrl": "https://app.notion.com/p/436df026f1f9818989aece60f0d8e065"
     },
     {
-      "id": "nt_38",
+      "id": "notion_436df026f1f981c8ac02d0ec4fe78b64",
+      "notionPageId": "436df026-f1f9-81c8-ac02-d0ec4fe78b64",
       "title": "시안 제출 11:00 목표 (개인 시안 4개 + 기존 시안 1개 = 총 5개) · 본사 승인 접수",
-      "status": "할 일",
+      "status": "완료",
+      "done": true,
       "category": "마감",
       "date": "2026-12-28",
       "assignees": [
         "1팀 전체"
       ],
-      "note": "1팀 일정 계획 (은혜님 12/24 전달): 오전 11시 목표 · PD님 12/14 8주 마일스톤: 12/28(월) 본사 승인 접수 (최소 3영업일) · 12/21 PD님 공지로 3주차 소재 승인이 다음 주로 이월됨 · 정확한 제출 마감일 · 승인에 넣을 범위(A/B 후보 전부인지 하나인지)는 12/26 PD 미팅에서 확인",
+      "note": "PD님 12/28 21:42 PJ 채널 안내: 팀 중계 페이지에서 A/B로 승자안을 먼저 검증하고 최종안만 묶어 승인 요청 (공식 페이지 반영 · 소재 승인은 최소 3영업일) · 중계 페이지는 승인 없이 되는지 은혜님이 12/29 18:24 DM으로 PD님께 확인 중 · 이전 기록: 1팀 일정 계획 (은혜님 12/24 전달) 오전 11시 목표 · PD님 12/14 마일스톤 12/28(월) 본사 승인 접수",
       "link": "https://5-hba1856.slack.com/archives/C0CQKJQ70AF/p1797211567791039",
       "notionUrl": "https://app.notion.com/p/436df026f1f981c8ac02d0ec4fe78b64"
     },
     {
-      "id": "nt_2",
+      "id": "notion_445df026f1f98145ac25f78579e59888",
+      "notionPageId": "445df026-f1f9-8145-ac25-f78579e59888",
+      "title": "팀 회의 (12/29)",
+      "status": "완료",
+      "done": true,
+      "category": "일정",
+      "date": "2026-12-29",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "은혜님 12/29 전달 내부 회의록 · 시간은 대략",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/445df026f1f98145ac25f78579e59888"
+    },
+    {
+      "id": "notion_440df026f1f98195945ec82c2bfb8f58",
+      "notionPageId": "440df026-f1f9-8195-945e-c82c2bfb8f58",
       "title": "중간발표 발표팀 안내 (6개 팀)",
-      "status": "할 일",
+      "status": "완료",
+      "done": true,
       "category": "일정",
       "date": "2026-12-29",
       "assignees": [
@@ -422,9 +666,116 @@
       "notionUrl": "https://app.notion.com/p/440df026f1f98195945ec82c2bfb8f58"
     },
     {
-      "id": "nt_10",
+      "id": "notion_434df026f1f9817aa716ffd1d89f6848",
+      "notionPageId": "434df026-f1f9-817a-a716-ffd1d89f6848",
+      "title": "지출증빙 (3주차분)",
+      "status": "완료",
+      "done": true,
+      "category": "마감",
+      "date": "2026-12-29",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "매주 화 10:00까지 전주 집행 증빙 (이슬님 12/11 공지)",
+      "link": "https://docs.google.com/spreadsheets/d/1tKvHLPxkjcFU-LRtCzm9mT7oNi1832uTLcgQ8EszMgs/edit",
+      "notionUrl": "https://app.notion.com/p/434df026f1f9817aa716ffd1d89f6848"
+    },
+    {
+      "id": "notion_445df026f1f98186ad64ea85a49eba03",
+      "notionPageId": "445df026-f1f9-8186-ad64-ea85a49eba03",
+      "title": "썸네일 투표 (9시에 은혜님이 올리기 · 11시 마감)",
+      "status": "완료",
+      "done": true,
+      "category": "마감",
+      "date": "2026-12-30",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "12/29 팀 회의 · 썸네일 4개 (정훈님 · 은혜님 각 신뢰 1개 · 장점 1개)",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/445df026f1f98186ad64ea85a49eba03"
+    },
+    {
+      "id": "notion_434df026f1f9810bbe3df584904019d6",
+      "notionPageId": "434df026-f1f9-810b-be3d-f584904019d6",
+      "title": "중간발표",
+      "status": "할 일",
+      "done": false,
+      "category": "일정",
+      "date": "2026-12-31",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "운영진 12/29 16:24 공지: 14:00\\~16:00 · ZEP 얼라이브본부 대강연장 · 참여청년 전원 참석 · 발표는 6개 팀 (코지비트 1팀은 발표팀 아님) · PD님 12/29 14:07: 새로 만들지 말고 지금까지 준비한 자료로 충분 · 이슬님 12/23 16:31 공지: 6개 팀 발표 + 팀별 피드백 · 링크는 PD님 1팀 전용 방향 가이드",
+      "link": "https://filmep5-hub.vercel.app/midterm/cozybeat-1",
+      "notionUrl": "https://app.notion.com/p/434df026f1f9810bbe3df584904019d6"
+    },
+    {
+      "id": "notion_434df026f1f981d3bdc3d71741b89004",
+      "notionPageId": "434df026-f1f9-81d3-bdc3-d71741b89004",
+      "title": "CFR 제출 (4주차)",
+      "status": "할 일",
+      "done": false,
+      "category": "마감",
+      "date": "2027-01-01",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "매주 금 23:59 (이슬님 12/11 공지) · 피드백 설문까지 해야 제출",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981d3bdc3d71741b89004"
+    },
+    {
+      "id": "notion_434df026f1f981da8c7df3c9b1927e9c",
+      "notionPageId": "434df026-f1f9-81da-8c7d-f3c9b1927e9c",
+      "title": "실행비 집행 마감 (날짜 추정)",
+      "status": "할 일",
+      "done": false,
+      "category": "마감",
+      "date": "2027-01-01",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "4주차까지 · 모임통장 카드 · 이슬님 12/11 실행비 1차 지급 안내 · 날짜는 4주차 끝 추정",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981da8c7df3c9b1927e9c"
+    },
+    {
+      "id": "notion_445df026f1f981f09f0fcfdabcb5ecf3",
+      "notionPageId": "445df026-f1f9-81f0-9f0f-cfdabcb5ecf3",
+      "title": "멘토링 과제: 3C4P 4P까지 작성 (각자)",
+      "status": "할 일",
+      "done": false,
+      "category": "마감",
+      "date": "2027-01-02",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "멘토님 12/28 01:06 1팀 채널 글 · 1/2(토)까지 · 고객 니즈 → 경쟁사 조사 인사이트 → 4P가 이어지는지 기준으로 수정",
+      "link": "https://5-hba1856.slack.com/archives/C0CQKJQ70AF/p1798387609479479",
+      "notionUrl": "https://app.notion.com/p/445df026f1f981f09f0fcfdabcb5ecf3"
+    },
+    {
+      "id": "notion_434df026f1f9815b8a11d47e46ea01f1",
+      "notionPageId": "434df026-f1f9-815b-8a11-d47e46ea01f1",
+      "title": "멘토링 (4주차)",
+      "status": "할 일",
+      "done": false,
+      "category": "일정",
+      "date": "2027-01-03",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "정민님 12/15 14:33 답글 (일요일 11:00\\~13:00 고정) · 멘토님 확정 전",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f9815b8a11d47e46ea01f1"
+    },
+    {
+      "id": "notion_43ddf026f1f9816bbf00d3bcdf4735ae",
+      "notionPageId": "43ddf026-f1f9-816b-bf00-d3bcdf4735ae",
       "title": "A/B 3차 (5주차 두 번째)",
       "status": "할 일",
+      "done": false,
       "category": "할 일",
       "date": "2027-01-04",
       "assignees": [
@@ -435,9 +786,11 @@
       "notionUrl": "https://app.notion.com/p/43ddf026f1f9816bbf00d3bcdf4735ae"
     },
     {
-      "id": "nt_28",
+      "id": "notion_436df026f1f9813881e8dce84bdb9130",
+      "notionPageId": "436df026-f1f9-8138-81e8-dce84bdb9130",
       "title": "실제 페이지 1차 적용 · 전환율 실측 시작 · A/B 2차",
       "status": "할 일",
+      "done": false,
       "category": "마감",
       "date": "2027-01-04",
       "assignees": [
@@ -448,9 +801,56 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f9813881e8dce84bdb9130"
     },
     {
-      "id": "nt_30",
+      "id": "notion_434df026f1f981568017ea72189e0c56",
+      "notionPageId": "434df026-f1f9-8156-8017-ea72189e0c56",
+      "title": "지출증빙 (4주차분)",
+      "status": "할 일",
+      "done": false,
+      "category": "마감",
+      "date": "2027-01-05",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "매주 화 10:00까지 전주 집행 증빙 · 실행비는 4주차까지 집행이라 여기까지 넣음 (이후 지출 생기면 추가)",
+      "link": "https://docs.google.com/spreadsheets/d/1tKvHLPxkjcFU-LRtCzm9mT7oNi1832uTLcgQ8EszMgs/edit",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981568017ea72189e0c56"
+    },
+    {
+      "id": "notion_434df026f1f981b08df1e9a3978a6199",
+      "notionPageId": "434df026-f1f9-81b0-8df1-e9a3978a6199",
+      "title": "CFR 제출 (5주차)",
+      "status": "할 일",
+      "done": false,
+      "category": "마감",
+      "date": "2027-01-08",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "매주 금 23:59 (이슬님 12/11 공지) · 피드백 설문까지 해야 제출",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981b08df1e9a3978a6199"
+    },
+    {
+      "id": "notion_434df026f1f9815faf55df5b4ab2770a",
+      "notionPageId": "434df026-f1f9-815f-af55-df5b4ab2770a",
+      "title": "멘토링 (5주차)",
+      "status": "할 일",
+      "done": false,
+      "category": "일정",
+      "date": "2027-01-10",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "정민님 12/15 14:33 답글 (일요일 11:00\\~13:00 고정) · 멘토님 확정 전",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f9815faf55df5b4ab2770a"
+    },
+    {
+      "id": "notion_436df026f1f9819c94a0d027a27bf623",
+      "notionPageId": "436df026-f1f9-819c-94a0-d027a27bf623",
       "title": "1차 데이터 반영 최종안 적용 (늦어도 6주 초) · A/B 4차",
       "status": "할 일",
+      "done": false,
       "category": "마감",
       "date": "2027-01-11",
       "assignees": [
@@ -461,9 +861,11 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f9819c94a0d027a27bf623"
     },
     {
-      "id": "nt_11",
+      "id": "notion_43ddf026f1f98103b398def6a6fa600a",
+      "notionPageId": "43ddf026-f1f9-8103-b398-def6a6fa600a",
       "title": "자소서 세션 (온라인 · 전체)",
       "status": "할 일",
+      "done": false,
       "category": "일정",
       "date": "2027-01-15",
       "assignees": [
@@ -474,9 +876,41 @@
       "notionUrl": "https://app.notion.com/p/43ddf026f1f98103b398def6a6fa600a"
     },
     {
-      "id": "nt_27",
+      "id": "notion_434df026f1f98172b931d25aa0b76f1f",
+      "notionPageId": "434df026-f1f9-8172-b931-d25aa0b76f1f",
+      "title": "CFR 제출 (6주차)",
+      "status": "할 일",
+      "done": false,
+      "category": "마감",
+      "date": "2027-01-15",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "매주 금 23:59 (이슬님 12/11 공지) · 피드백 설문까지 해야 제출",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f98172b931d25aa0b76f1f"
+    },
+    {
+      "id": "notion_434df026f1f98113992bd92a6092f3c3",
+      "notionPageId": "434df026-f1f9-8113-992b-d92a6092f3c3",
+      "title": "멘토링 (6주차)",
+      "status": "할 일",
+      "done": false,
+      "category": "일정",
+      "date": "2027-01-17",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "정민님 12/15 14:33 답글 (일요일 11:00\\~13:00 고정) · 멘토님 확정 전",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f98113992bd92a6092f3c3"
+    },
+    {
+      "id": "notion_436df026f1f981088ae4fdb76afd398e",
+      "notionPageId": "436df026-f1f9-8108-8ae4-fdb76afd398e",
       "title": "A/B 5차 완료 · 3주 실측 데이터 마감",
       "status": "할 일",
+      "done": false,
       "category": "마감",
       "date": "2027-01-18",
       "assignees": [
@@ -487,9 +921,71 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f981088ae4fdb76afd398e"
     },
     {
-      "id": "nt_23",
+      "id": "notion_434df026f1f981c6aecfd168b6dbca92",
+      "notionPageId": "434df026-f1f9-81c6-aecf-d168b6dbca92",
+      "title": "CFR 제출 (7주차)",
+      "status": "할 일",
+      "done": false,
+      "category": "마감",
+      "date": "2027-01-22",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "매주 금 23:59 (이슬님 12/11 공지) · 피드백 설문까지 해야 제출",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981c6aecfd168b6dbca92"
+    },
+    {
+      "id": "notion_434df026f1f981d5a152c08267ca0c04",
+      "notionPageId": "434df026-f1f9-81d5-a152-c08267ca0c04",
+      "title": "멘토링 (7주차)",
+      "status": "할 일",
+      "done": false,
+      "category": "일정",
+      "date": "2027-01-24",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "정민님 12/15 14:33 답글 (일요일 11:00\\~13:00 고정) · 멘토님 확정 전",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981d5a152c08267ca0c04"
+    },
+    {
+      "id": "notion_434df026f1f98177b778d4be975ce1d8",
+      "notionPageId": "434df026-f1f9-8177-b778-d4be975ce1d8",
+      "title": "CFR 제출 (8주차)",
+      "status": "할 일",
+      "done": false,
+      "category": "마감",
+      "date": "2027-01-29",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "매주 금 23:59 (이슬님 12/11 공지) · 최종발표와 같은 날이라 8주차 CFR 여부는 확인 필요",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f98177b778d4be975ce1d8"
+    },
+    {
+      "id": "notion_434df026f1f981fc9a8ed348e2b372fb",
+      "notionPageId": "434df026-f1f9-81fc-9a8e-d348e2b372fb",
+      "title": "최종 성과 리포트 · 플레이북 · 최종발표 · 수료식",
+      "status": "할 일",
+      "done": false,
+      "category": "일정",
+      "date": "2027-01-29",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "필메프 홈페이지 5기 일정 · 우수 프로젝트 발표와 시상 · 시간은 자료에 없음 · PD님 12/14 마일스톤 8주차 (최종 성과 리포트 · 플레이북)",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981fc9a8ed348e2b372fb"
+    },
+    {
+      "id": "notion_436df026f1f98173bd23d67665805d95",
+      "notionPageId": "436df026-f1f9-8173-bd23-d67665805d95",
       "title": "실물 대여 희망 인원 · 수령 일정 + 직영매장 방문 계획 스레드에 남기기",
       "status": "할 일",
+      "done": false,
       "category": "미정 일정",
       "date": "",
       "assignees": [
@@ -500,9 +996,11 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f98173bd23d67665805d95"
     },
     {
-      "id": "nt_31",
+      "id": "notion_436df026f1f981e7b1f6e29de277eca1",
+      "notionPageId": "436df026-f1f9-81e7-b1f6-e29de277eca1",
       "title": "고객 설문 진행 시기 정하기",
       "status": "할 일",
+      "done": false,
       "category": "미정 일정",
       "date": "",
       "assignees": [
@@ -513,9 +1011,11 @@
       "notionUrl": "https://app.notion.com/p/436df026f1f981e7b1f6e29de277eca1"
     },
     {
-      "id": "nt_37",
+      "id": "notion_436df026f1f981b5be26d57526572082",
+      "notionPageId": "436df026-f1f9-81b5-be26-d57526572082",
       "title": "3C 작성 · 자소서 제목 한 줄 가안",
       "status": "할 일",
+      "done": false,
       "category": "미정 일정",
       "date": "",
       "assignees": [
@@ -524,276 +1024,489 @@
       "note": "멘토님 12/14 01:40 · 각자 · 다음 멘토링 전까지 (다음 멘토링 날짜 정해지면 날짜 넣기) · 3C4P 양식은 사본 만들어서",
       "link": "https://5-hba1856.slack.com/archives/C0CQKJQ70AF/p1797180008854199",
       "notionUrl": "https://app.notion.com/p/436df026f1f981b5be26d57526572082"
+    },
+    {
+      "id": "notion_434df026f1f98114871bcbd7dbeadcae",
+      "notionPageId": "434df026-f1f9-8114-871b-cbd7dbeadcae",
+      "title": "고객 조사 방법 결정 (인터뷰 / 설문)",
+      "status": "할 일",
+      "done": false,
+      "category": "할 일",
+      "date": "",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "12/13 팀 회의 안건 3",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f98114871bcbd7dbeadcae"
+    },
+    {
+      "id": "notion_434df026f1f981509191fb4ad8c67439",
+      "notionPageId": "434df026-f1f9-8150-9191-fb4ad8c67439",
+      "title": "공유지식 MCP · 로컬 IDE 세팅",
+      "status": "완료",
+      "done": true,
+      "category": "할 일",
+      "date": "",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "박정근 PD 요청 · kb\\_whoami로 확인 · 12/13 팀 회의에서 서로 확인",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f981509191fb4ad8c67439"
+    },
+    {
+      "id": "notion_434df026f1f9816882aef4fe2fe3c5f2",
+      "notionPageId": "434df026-f1f9-8168-82ae-f4fe2fe3c5f2",
+      "title": "3C 확정",
+      "status": "할 일",
+      "done": false,
+      "category": "할 일",
+      "date": "",
+      "assignees": [
+        "1팀 전체"
+      ],
+      "note": "12/13 팀 회의 안건 1",
+      "link": "",
+      "notionUrl": "https://app.notion.com/p/434df026f1f9816882aef4fe2fe3c5f2"
     }
   ],
   "docs": [
     {
-      "id": "nd_0",
+      "id": "ndoc_438df026f1f9808aa1abd69ef2767fda",
+      "notionPageId": "438df026-f1f9-808a-a1ab-d69ef2767fda",
       "title": "2주차 과제 최종본",
-      "author": "1팀",
+      "authors": [
+        "이정훈"
+      ],
       "week": "2주차",
-      "topic": "",
-      "link": "https://app.notion.com/p/438df026f1f9808aa1abd69ef2767fda",
+      "category": "팀 자료",
+      "summary": "버셀주소:",
+      "status": "",
+      "date": "2026-12-16",
+      "link": "https://cozybeat-1team.vercel.app/#sianlog",
       "notionUrl": "https://app.notion.com/p/438df026f1f9808aa1abd69ef2767fda"
     },
     {
-      "id": "nd_1",
+      "id": "ndoc_438df026f1f980829b8ff80d2292f944",
+      "notionPageId": "438df026-f1f9-8082-9b8f-f80d2292f944",
       "title": "부족한 점 30건 (최종본)",
-      "author": "1팀",
+      "authors": [
+        "이정훈"
+      ],
       "week": "2주차",
-      "topic": "기업분석",
+      "category": "기업분석",
+      "summary": "버셀주소:",
+      "status": "확정",
+      "date": "2026-12-16",
       "link": "https://docs.google.com/document/d/1e-FQGc6pzafsPCScJZYLz9XuMiC_MHUOH-Rw-Nrp3mY/edit?tab=t.0",
       "notionUrl": "https://app.notion.com/p/438df026f1f980829b8ff80d2292f944"
     },
     {
-      "id": "nd_2",
+      "id": "ndoc_437df026f1f980919556fd507519b04f",
+      "notionPageId": "437df026-f1f9-8091-9556-fd507519b04f",
       "title": "시안 V1 ( +소재5개)",
-      "author": "1팀",
+      "authors": [
+        "이정훈"
+      ],
       "week": "2주차",
-      "topic": "",
+      "category": "팀 자료",
+      "summary": "2주차 과제 시안 V1",
+      "status": "확정",
+      "date": "2026-12-15",
       "link": "https://cozybeat-sian-v1-vercel.vercel.app",
       "notionUrl": "https://app.notion.com/p/437df026f1f980919556fd507519b04f"
     },
     {
-      "id": "nd_3",
-      "title": "자료 4",
-      "author": "1팀",
-      "week": "",
-      "topic": "",
-      "link": "https://app.notion.com/p/437df026f1f980c4a414da8c767cfa9a",
-      "notionUrl": "https://app.notion.com/p/437df026f1f980c4a414da8c767cfa9a"
-    },
-    {
-      "id": "nd_4",
+      "id": "ndoc_437df026f1f9803ab689d0c9be2fa9fc",
+      "notionPageId": "437df026-f1f9-803a-b689-d0c9be2fa9fc",
       "title": "팀 합본 (제출용X)",
-      "author": "1팀",
+      "authors": [
+        "1팀"
+      ],
       "week": "",
-      "topic": "",
+      "category": "팀 자료",
+      "summary": "",
+      "status": "",
+      "date": "2026-12-15",
       "link": "https://app.notion.com/p/437df026f1f9803ab689d0c9be2fa9fc",
       "notionUrl": "https://app.notion.com/p/437df026f1f9803ab689d0c9be2fa9fc"
     },
     {
-      "id": "nd_5",
+      "id": "ndoc_437df026f1f98083bf6de3ad4c6ace55",
+      "notionPageId": "437df026-f1f9-8083-bf6d-e3ad4c6ace55",
       "title": "2주차 과제 ‘부족한 점’ 15건 + 10건 추가",
-      "author": "1팀",
+      "authors": [
+        "이정훈"
+      ],
       "week": "2주차",
-      "topic": "기업분석",
+      "category": "기업분석",
+      "summary": "",
+      "status": "지난 자료",
+      "date": "2026-12-15",
       "link": "https://docs.google.com/document/d/1pyNTBnabmbU9uVbk_jrNAEafXYThsjoV3-prGitw3ms/edit?tab=t.0",
       "notionUrl": "https://app.notion.com/p/437df026f1f98083bf6de3ad4c6ace55"
     },
     {
-      "id": "nd_6",
-      "title": "자료 7",
-      "author": "1팀",
-      "week": "",
-      "topic": "",
-      "link": "https://app.notion.com/p/436df026f1f980479ca5cd857e69bfc7",
+      "id": "ndoc_436df026f1f980479ca5cd857e69bfc7",
+      "notionPageId": "436df026-f1f9-8047-9ca5-cd857e69bfc7",
+      "title": "중간발표 자료",
+      "authors": [
+        "김소영"
+      ],
+      "week": "3주차",
+      "category": "팀 자료",
+      "summary": "",
+      "status": "팀 검토",
+      "date": "2026-12-15",
+      "link": "https://docs.google.com/presentation/d/1V2ZeaHCIf8Ylw1Nslyn07uDIurVePkuwrofYrmTXDtA/edit?slide=id.p1#slide=id.p1",
       "notionUrl": "https://app.notion.com/p/436df026f1f980479ca5cd857e69bfc7"
     },
     {
-      "id": "nd_7",
+      "id": "ndoc_436df026f1f980d1ba94dca4bc71c4a9",
+      "notionPageId": "436df026-f1f9-80d1-ba94-dca4bc71c4a9",
       "title": "부족점 (기타)",
-      "author": "1팀",
+      "authors": [
+        "김소영"
+      ],
       "week": "2주차",
-      "topic": "",
+      "category": "팀 자료",
+      "summary": "",
+      "status": "",
+      "date": "2026-12-15",
       "link": "https://docs.google.com/document/d/1YJw8WUV8MwuhB4m1y4PoenQ6hA821CzaK1NRHnoQtPg/edit?tab=t.0",
       "notionUrl": "https://app.notion.com/p/436df026f1f980d1ba94dca4bc71c4a9"
     },
     {
-      "id": "nd_8",
+      "id": "ndoc_436df026f1f980b7831fd569d12784c8",
+      "notionPageId": "436df026-f1f9-80b7-831f-d569d12784c8",
       "title": "부족점 (타사)",
-      "author": "1팀",
+      "authors": [
+        "김소영"
+      ],
       "week": "2주차",
-      "topic": "",
+      "category": "팀 자료",
+      "summary": "",
+      "status": "",
+      "date": "2026-12-15",
       "link": "https://docs.google.com/document/d/1SiCP8nR1rHuE4YbP8oMovBg6iyefY6Y_F0YwS4k_FoI/edit?usp=sharing",
       "notionUrl": "https://app.notion.com/p/436df026f1f980b7831fd569d12784c8"
     },
     {
-      "id": "nd_9",
+      "id": "ndoc_436df026f1f9808fadd5e9ee2035e6bf",
+      "notionPageId": "436df026-f1f9-808f-add5-e9ee2035e6bf",
       "title": "부족점 (자사)",
-      "author": "1팀",
+      "authors": [
+        "김소영"
+      ],
       "week": "2주차",
-      "topic": "",
+      "category": "팀 자료",
+      "summary": "",
+      "status": "",
+      "date": "2026-12-15",
       "link": "https://docs.google.com/document/d/1HeUyZPf6XKmIIIm3KeMDCKR42TKx9Fpo4itPk64E_vM/edit?tab=t.0#heading=h.vi9swltf1g5t",
       "notionUrl": "https://app.notion.com/p/436df026f1f9808fadd5e9ee2035e6bf"
     },
     {
-      "id": "nd_10",
+      "id": "ndoc_436df026f1f98179beadf8a2c9114104",
+      "notionPageId": "436df026-f1f9-8179-bead-f8a2c9114104",
       "title": "코지비트 리뷰 기반 상세페이지 소구점 · 카피 · FAQ (개인 초안)",
-      "author": "1팀",
+      "authors": [
+        "김은혜"
+      ],
       "week": "2주차",
-      "topic": "리뷰 분석",
+      "category": "리뷰 분석",
+      "summary": "리뷰 373건 6가지 축 재분류 결과로 정리한 4단계: 구매 상황 TOP 5 · 영역별 소구점 · 카피 초안 · 구매 장벽 FAQ · 회사 확인 필요 항목 표시 · 팀 결론 아님",
+      "status": "초안",
+      "date": "2026-12-14",
       "link": "https://cozybeat-review-analysis.vercel.app",
       "notionUrl": "https://app.notion.com/p/436df026f1f98179beadf8a2c9114104"
     },
     {
-      "id": "nd_11",
+      "id": "ndoc_436df026f1f9819c9476c3065fd8b29e",
+      "notionPageId": "436df026-f1f9-819c-9476-c3065fd8b29e",
       "title": "12/11 1차 미팅 요약 · 원문 합본 (md)",
-      "author": "1팀",
+      "authors": [
+        "PD님 공유 기준 자료"
+      ],
       "week": "1주차",
-      "topic": "기본 자료 · 교육",
+      "category": "기본 자료 · 교육",
+      "summary": "PD님 12/11 공유 · 1차 온라인 미팅 요약 · 방향 정리 · 전사 원문 합본 · 팀 밖 공유 금지",
+      "status": "확정",
+      "date": "2026-12-14",
       "link": "https://5-hba1856.slack.com/files/U0CNC8MMBD2/F0CSDPE5LQG",
       "notionUrl": "https://app.notion.com/p/436df026f1f9819c9476c3065fd8b29e"
     },
     {
-      "id": "nd_12",
+      "id": "ndoc_436df026f1f981a2a96fd4d2fe3e6a2f",
+      "notionPageId": "436df026-f1f9-81a2-a96f-d4d2fe3e6a2f",
       "title": "1주차 개요 이미지 (week1\\_overview.png)",
-      "author": "1팀",
+      "authors": [
+        "PD님 공유 기준 자료"
+      ],
       "week": "1주차",
-      "topic": "기본 자료 · 교육",
+      "category": "기본 자료 · 교육",
+      "summary": "PD님 12/7 공유 · 1주차 개요 글에 붙은 이미지 · 프로젝트 채널",
+      "status": "확정",
+      "date": "2026-12-14",
       "link": "https://5-hba1856.slack.com/files/U0CNC8MMBD2/F0CQ3LKJGRX",
       "notionUrl": "https://app.notion.com/p/436df026f1f981a2a96fd4d2fe3e6a2f"
     },
     {
-      "id": "nd_13",
+      "id": "ndoc_436df026f1f981dc88a1d506fe0cdfc6",
+      "notionPageId": "436df026-f1f9-81dc-88a1-d506fe0cdfc6",
       "title": "내부 와이어프레임 · 정직형 목업 패키지 (png · zip)",
-      "author": "1팀",
+      "authors": [
+        "PD님 공유 기준 자료"
+      ],
       "week": "1주차",
-      "topic": "기본 자료 · 교육",
+      "category": "기본 자료 · 교육",
+      "summary": "PD님 12/11 공유 · 본사가 잡았던 상세페이지 구조 · 그대로 따를 필요 없는 참고용 · 팀 밖 공유 금지",
+      "status": "확정",
+      "date": "2026-12-14",
       "link": "https://5-hba1856.slack.com/files/U0CNC8MMBD2/F0CRHP1M214",
       "notionUrl": "https://app.notion.com/p/436df026f1f981dc88a1d506fe0cdfc6"
     },
     {
-      "id": "nd_14",
+      "id": "ndoc_436df026f1f981f09a37d0b4202f6f0d",
+      "notionPageId": "436df026-f1f9-81f0-9a37-d0b4202f6f0d",
       "title": "12/8 할 일 안내 이미지 5장 (cozy\\_01\\~05.png)",
-      "author": "1팀",
+      "authors": [
+        "PD님 공유 기준 자료"
+      ],
       "week": "1주차",
-      "topic": "기본 자료 · 교육",
+      "category": "기본 자료 · 교육",
+      "summary": "PD님 12/8 공유 · 오늘 할 일 글에 붙은 이미지 5장 · 이미지 내용은 아직 정리 안 함",
+      "status": "확정",
+      "date": "2026-12-14",
       "link": "https://5-hba1856.slack.com/archives/C0CN816EPHQ/p1796692189179509",
       "notionUrl": "https://app.notion.com/p/436df026f1f981f09a37d0b4202f6f0d"
     },
     {
-      "id": "nd_15",
+      "id": "ndoc_436df026f1f981de95dfc36eb9c634de",
+      "notionPageId": "436df026-f1f9-81de-95df-c36eb9c634de",
       "title": "코지비트 마케팅 프로젝트 질의회신 가이드라인 (docx)",
-      "author": "1팀",
+      "authors": [
+        "PD님 공유 기준 자료"
+      ],
       "week": "2주차",
-      "topic": "기본 자료 · 교육",
+      "category": "기본 자료 · 교육",
+      "summary": "PD님 12/14 공유 · 진단과 시안의 기준 문서 · 월별 전환율 · 반품 VOC · 금지 표현 · 승인 3영업일 · 팀 밖 공유 금지",
+      "status": "확정",
+      "date": "2026-12-14",
       "link": "https://5-hba1856.slack.com/files/U0CNC8MMBD2/F0CS95L5RK3",
       "notionUrl": "https://app.notion.com/p/436df026f1f981de95dfc36eb9c634de"
     },
     {
-      "id": "nd_16",
+      "id": "ndoc_435df026f1f9803080a1f20e0b7e96f6",
+      "notionPageId": "435df026-f1f9-8030-80a1-f20e0b7e96f6",
       "title": "3C 분석 수정본",
-      "author": "1팀",
+      "authors": [
+        "김소영"
+      ],
       "week": "1주차",
-      "topic": "3C",
+      "category": "3C",
+      "summary": "",
+      "status": "초안",
+      "date": "2026-12-14",
       "link": "https://docs.google.com/document/d/18b7UWhVICxT1AVLfpoRYpkKbO6s95tKDMTF5aSZFHiI/edit?tab=t.0",
       "notionUrl": "https://app.notion.com/p/435df026f1f9803080a1f20e0b7e96f6"
     },
     {
-      "id": "nd_17",
+      "id": "ndoc_435df026f1f980d7bd1ec058a67a9627",
+      "notionPageId": "435df026-f1f9-80d7-bd1e-c058a67a9627",
       "title": "코지비트 3C 분석",
-      "author": "1팀",
+      "authors": [
+        "신정민"
+      ],
       "week": "1주차",
-      "topic": "3C",
+      "category": "3C",
+      "summary": "",
+      "status": "초안",
+      "date": "2026-12-13",
       "link": "https://docs.google.com/document/d/1rGTeOFXiGrlWRAhV_QvIebrqhTLvyFmSDPzbvHBCBRc/edit?tab=t.0",
       "notionUrl": "https://app.notion.com/p/435df026f1f980d7bd1ec058a67a9627"
     },
     {
-      "id": "nd_18",
+      "id": "ndoc_435df026f1f980eda3f5e19dcc51a231",
+      "notionPageId": "435df026-f1f9-80ed-a3f5-e19dcc51a231",
       "title": "12/13 A/B/C안",
-      "author": "1팀",
+      "authors": [
+        "김소영"
+      ],
       "week": "1주차",
-      "topic": "KPI",
+      "category": "KPI",
+      "summary": "",
+      "status": "팀 검토",
+      "date": "2026-12-13",
       "link": "https://docs.google.com/document/d/1hJWMZpnAGBFqhEzr94-JIdmiUdyV4QuEn7gd_otkljI/edit?tab=t.0",
       "notionUrl": "https://app.notion.com/p/435df026f1f980eda3f5e19dcc51a231"
     },
     {
-      "id": "nd_19",
+      "id": "ndoc_434df026f1f9810ab6a3d1983b0c9fde",
+      "notionPageId": "434df026-f1f9-810a-b6a3-d1983b0c9fde",
       "title": "네이버 스마트 스토어 리뷰 원본 3종 (본품 261건 · 미니 · 전용 갤패드)",
-      "author": "1팀",
+      "authors": [
+        "PD님 공유 기준 자료"
+      ],
       "week": "1주차",
-      "topic": "리뷰 분석",
+      "category": "리뷰 분석",
+      "summary": "PD님이 슬랙에 공유한 네이버스토어 리뷰 엑셀 3개 · 등록자 마스킹",
+      "status": "",
+      "date": "2026-12-13",
       "link": "https://5-hba1856.slack.com/archives/C0CN816EPHQ/p1796965703599509",
       "notionUrl": "https://app.notion.com/p/434df026f1f9810ab6a3d1983b0c9fde"
     },
     {
-      "id": "nd_20",
+      "id": "ndoc_434df026f1f981119832cfa9ae21c62c",
+      "notionPageId": "434df026-f1f9-8111-9832-cfa9ae21c62c",
       "title": "프로젝트에서 이해 안 되는 부분 6개",
-      "author": "1팀",
+      "authors": [
+        "김은혜"
+      ],
       "week": "1주차",
-      "topic": "[\"4. 이해 안 되는 부분\"]",
+      "category": "팀 자료",
+      "summary": "중계 페이지 · A/B/C안 · 네이버 vs 자사몰 · 효능 표현 · A/S와 무게 · 고객 설문",
+      "status": "",
+      "date": "2026-12-13",
       "link": "https://app.notion.com/p/434df026f1f981119832cfa9ae21c62c",
       "notionUrl": "https://app.notion.com/p/434df026f1f981119832cfa9ae21c62c"
     },
     {
-      "id": "nd_21",
+      "id": "ndoc_434df026f1f9818eb606ef683cea5782",
+      "notionPageId": "434df026-f1f9-818e-b606-ef683cea5782",
       "title": "코지비트 네이버 리뷰 분석 · 본품 261 · 미니 63 · 겔패드 49 (개인 분석)",
-      "author": "1팀",
+      "authors": [
+        "김은혜"
+      ],
       "week": "1주차",
-      "topic": "리뷰 분석",
+      "category": "리뷰 분석",
+      "summary": "PD님이 공유한 리뷰 373건(본품 · 미니 · 겔패드)을 김은혜가 개인으로 분석한 것 · 버튼으로 제품별 전환 · 팀 결론 아님",
+      "status": "초안",
+      "date": "2026-12-13",
       "link": "https://cozybeat-review-analysis.vercel.app",
       "notionUrl": "https://app.notion.com/p/434df026f1f9818eb606ef683cea5782"
     },
     {
-      "id": "nd_22",
+      "id": "ndoc_434df026f1f98187bd95f297f8ee05a4",
+      "notionPageId": "434df026-f1f9-8187-bd95-f297f8ee05a4",
       "title": "슬랙 요약봇 · 할 일 알림 기획안 (제안)",
-      "author": "1팀",
+      "authors": [
+        "김은혜"
+      ],
       "week": "1주차",
-      "topic": "[\"추가 1. 요약봇 · 대시보드\"]",
+      "category": "팀 자료",
+      "summary": "PD님 요청 요약봇을 다른 팀 템플릿(GitHub Actions + Gemini)으로 김은혜가 만듦 · 순서 · 시간 · 채널을 회의에서 결정",
+      "status": "지난 자료",
+      "date": "2026-12-12",
       "link": "https://app.notion.com/p/434df026f1f98187bd95f297f8ee05a4",
       "notionUrl": "https://app.notion.com/p/434df026f1f98187bd95f297f8ee05a4"
     },
     {
-      "id": "nd_23",
+      "id": "ndoc_434df026f1f980c794e4f14b4920ef94",
+      "notionPageId": "434df026-f1f9-80c7-94e4-f14b4920ef94",
       "title": "AI 구독 정리",
-      "author": "1팀",
+      "authors": [
+        "김은혜"
+      ],
       "week": "",
-      "topic": "",
+      "category": "팀 자료",
+      "summary": "",
+      "status": "지난 자료",
+      "date": "2026-12-12",
       "link": "https://app.notion.com/p/434df026f1f980c794e4f14b4920ef94",
       "notionUrl": "https://app.notion.com/p/434df026f1f980c794e4f14b4920ef94"
     },
     {
-      "id": "nd_24",
+      "id": "ndoc_434df026f1f981fbbfdfd36c15dad4a8",
+      "notionPageId": "434df026-f1f9-81fb-bfdf-d36c15dad4a8",
       "title": "12/11 첫 미팅 팀 합본 (개인 의견 3분 발표)",
-      "author": "1팀",
+      "authors": [
+        "신정민",
+        "이정훈",
+        "김소영",
+        "팀 합본 (제출용)"
+      ],
       "week": "1주차",
-      "topic": "",
+      "category": "팀 자료",
+      "summary": "팀원 4명의 자료조사를 PM님께 보여 드리려고 한 장으로 합친 자료 · 코지비트 측 이야기를 듣기 전 추정이라 참고용",
+      "status": "지난 자료",
+      "date": "2026-12-12",
       "link": "https://docs.google.com/document/d/13iwv1cNOqjIHJosfAYQj8t00is2CXrVtesxADkX0X_A/edit",
       "notionUrl": "https://app.notion.com/p/434df026f1f981fbbfdfd36c15dad4a8"
     },
     {
-      "id": "nd_25",
+      "id": "ndoc_434df026f1f9810eabcef889d631b2ca",
+      "notionPageId": "434df026-f1f9-810e-abce-f889d631b2ca",
       "title": "코지비트 3C 분석",
-      "author": "1팀",
+      "authors": [
+        "김은혜"
+      ],
       "week": "1주차",
-      "topic": "[\"1. 3C 분석\"]",
+      "category": "3C",
+      "summary": "고객 세 겹 · 회사 맥락 · 직접/간접 경쟁 5곳 · 결론: 세다 · 간편하다 · 운동 후 근육 케어를 첫 화면으로",
+      "status": "지난 자료",
+      "date": "2026-12-12",
       "link": "https://app.notion.com/p/434df026f1f9810eabcef889d631b2ca",
       "notionUrl": "https://app.notion.com/p/434df026f1f9810eabcef889d631b2ca"
     },
     {
-      "id": "nd_26",
+      "id": "ndoc_434df026f1f981309225cec50aacf49e",
+      "notionPageId": "434df026-f1f9-8130-9225-cec50aacf49e",
       "title": "고객 인터뷰 기획서 · 질문지",
-      "author": "1팀",
+      "authors": [
+        "김은혜"
+      ],
       "week": "1주차",
-      "topic": "[\"3. 고객조사\"]",
+      "category": "고객 조사",
+      "summary": "상세페이지 보며 생각 말하기 · 5명 · 질문 15개",
+      "status": "초안",
+      "date": "2026-12-12",
       "link": "https://app.notion.com/p/434df026f1f981309225cec50aacf49e",
       "notionUrl": "https://app.notion.com/p/434df026f1f981309225cec50aacf49e"
     },
     {
-      "id": "nd_27",
+      "id": "ndoc_434df026f1f981b2b24ced92e590e6bd",
+      "notionPageId": "434df026-f1f9-81b2-b24c-ed92e590e6bd",
       "title": "복정제형 한 장 정리 (기업분석)",
-      "author": "1팀",
+      "authors": [
+        "김은혜"
+      ],
       "week": "1주차",
-      "topic": "[\"1. 3C 분석\"]",
+      "category": "기업분석",
+      "summary": "연혁 · 실적 · 채널 · 검색/AI 노출 · 표기 불일치",
+      "status": "지난 자료",
+      "date": "2026-12-12",
       "link": "https://app.notion.com/p/434df026f1f981b2b24ced92e590e6bd",
       "notionUrl": "https://app.notion.com/p/434df026f1f981b2b24ced92e590e6bd"
     },
     {
-      "id": "nd_28",
+      "id": "ndoc_434df026f1f981dda980dcca10fe5527",
+      "notionPageId": "434df026-f1f9-81dd-a980-dcca10fe5527",
       "title": "고객 설문 기획서 · 문항 (제안)",
-      "author": "1팀",
+      "authors": [
+        "김은혜"
+      ],
       "week": "1주차",
-      "topic": "[\"3. 고객조사\"]",
+      "category": "고객 조사",
+      "summary": "구글 폼 · 문항 19개 · 제안서 요건 고객 설문 1회 대응",
+      "status": "",
+      "date": "2026-12-12",
       "link": "https://app.notion.com/p/434df026f1f981dda980dcca10fe5527",
       "notionUrl": "https://app.notion.com/p/434df026f1f981dda980dcca10fe5527"
     },
     {
-      "id": "nd_29",
+      "id": "ndoc_434df026f1f981f3ae54d4ecefcd23cf",
+      "notionPageId": "434df026-f1f9-81f3-ae54-d4ecefcd23cf",
       "title": "경쟁 상세페이지 분석 5건",
-      "author": "1팀",
+      "authors": [
+        "김은혜"
+      ],
       "week": "1주차",
-      "topic": "[\"1. 3C 분석\"]",
+      "category": "경쟁사",
+      "summary": "클럭 S · 닥터웰 DR-470 · 머슬아머 · 발란스핏 · 트라택 마사지건 (12/12 네이버 기준)",
+      "status": "",
+      "date": "2026-12-12",
       "link": "https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho",
       "notionUrl": "https://app.notion.com/p/434df026f1f981f3ae54d4ecefcd23cf"
     }

@@ -1,45 +1,71 @@
 ﻿(function () {
   const SEED = window.HUB_SEED;
+  const LOCAL_KEY = "cozybeat_t1_hub_v3";
   let reviewsData = [];
   let notionSeed = { tasks: [], docs: [] };
+
+  function getTodayKST() {
+    try {
+      const parts = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).format(new Date());
+      return parts; // YYYY-MM-DD
+    } catch {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+  }
+
+  const todayStr = getTodayKST();
+  const initYear = Number(todayStr.slice(0, 4)) || 2026;
+  const initMonth = Number(todayStr.slice(5, 7)) || 12;
 
   const ui = {
     tab: "home",
     actor: localStorage.getItem("t1_actor") || "김은혜",
     unlocked: sessionStorage.getItem("t1_unlocked") === "1",
-    taskFilter: "upcoming",
-    compareSelected: ["v3_joint", "eunhye_a04", "jungmin_s01"],
-    compareWidth: 370,
-    thumbSelectedId: "th_watch_reverse",
-    thumbFeedMode: "naver",
-    customThumb: {
-      badgeText: "70년 코지마 EMS",
-      headline: "시계? 아뇨, 마사지기입니다",
-      subcopy: "선 없이 착! 회의실에서도 티 안 나는 15분",
-      bgImg: "./attach_arm.jpg"
-    },
-    revTab: "reviews",
+    calYear: (initYear === 2026 || initYear === 2027) ? initYear : 2026,
+    calMonth: (initYear === 2026 || initYear === 2027) ? initMonth : 12,
+    calMode: "calendar", // "calendar" | "list"
+    calAssignee: "전체",
+    docFilter: "전체",
+    docQuery: "",
+    showAbPreview: false,
+    utmThumbId: "thumb_str1",
+    utmVariant: "a",
+    utmSource: "meta_ig",
+    utmCampaign: "w4_ab_round1",
+    assetFilter: "전체",
+    toolSubTab: "reviews", // "reviews" | "compliance" | "diag"
     revQuery: "",
     revTag: "전체",
     revPhotoOnly: false,
-    complianceInput: "스마트워치처럼 가벼운 코지비트! 어깨 통증 완화와 물리치료 효과를 집에서도 느껴보세요. 출산 직후 산후 손목·다리 붓기 제거에도 추천합니다. 지금 애플워치 디자인 마사지기를 96,000원에 만나보세요."
+    complianceInput: "스마트워치처럼 가벼운 70g 코지비트! 어깨 통증 완화와 물리치료 효과를 사무실에서도 무소음으로 느껴보세요. 출산 직후 산후 손목 붓기 제거에도 추천합니다. 애플워치 디자인 마사지기.",
+    storageMode: "connecting", // "vercel-blob" | "local-file" | "memory" | "offline"
+    lastSavedInfo: "",
+    lastPullMs: 0,
+    notionConnected: false,
+    notionSyncing: false,
+    notionLastSync: "",
+    notionError: ""
   };
 
   let state = {
-    tasks: [],
+    notice: SEED.defaultNotice,
     kpis: JSON.parse(JSON.stringify(SEED.kpis)),
-    designComments: {},
-    masterSelections: {},
+    tasks: [],
+    docs: [],
     abTests: JSON.parse(JSON.stringify(SEED.abTests)),
+    assets20: JSON.parse(JSON.stringify(SEED.assets20)),
     diagnoses: JSON.parse(JSON.stringify(SEED.diagnoses)),
-    globalChecklist: JSON.parse(JSON.stringify(SEED.globalChecklist)),
     logs: [
-      { time: "2026-12-26 16:30", actor: "시스템", msg: "1팀 노션 대시보드 · 피그마 시안 5종 · 리뷰 261건 초기 동기화 완료" }
+      { time: "2026-12-30 13:15", actor: "시스템", msg: "1팀 통합 대시보드 v2 (클라우드 공용 저장 · 4주차 A/B · 1080×1440 썸네일) 초기화 완료" }
     ]
   };
-
-  SEED.designs.forEach(d => { state.designComments[d.id] = JSON.parse(JSON.stringify(d.comments || [])); });
-  SEED.masterSlots.forEach(s => { state.masterSelections[s.slotId] = s.selected; });
 
   function esc(str) {
     return String(str == null ? "" : str)
@@ -51,10 +77,46 @@
 
   function showToast(msg) {
     const el = document.getElementById("toast");
+    if (!el) return;
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function formatKstTime(iso) {
+    if (!iso) return "";
+    try {
+      return new Date(iso).toLocaleString("ko-KR", {
+        timeZone: "Asia/Seoul",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    } catch {
+      return "";
+    }
+  }
+
+  function updateSyncIndicator(storage, lastActor, updatedAt) {
+    const dot = document.getElementById("syncDot");
+    const txt = document.getElementById("syncStatusText");
+    if (!dot || !txt) return;
+    ui.storageMode = storage || ui.storageMode;
+    const tStr = formatKstTime(updatedAt);
+    const who = lastActor ? `${lastActor}${tStr ? " · " + tStr : ""}` : (tStr || "실시간 동기화");
+
+    if (storage === "vercel-blob" || storage === "local-file") {
+      dot.style.background = "#2B7A4B";
+      txt.textContent = updatedAt ? `공용 저장됨 (${who})` : "공용 클라우드 연결됨";
+    } else if (storage === "memory" || storage === "memory-fallback") {
+      dot.style.background = "#CB7B2A";
+      txt.textContent = "임시 저장 모드 (Blob 연결 확인)";
+    } else {
+      dot.style.background = "#9B9A97";
+      txt.textContent = "브라우저 로컬 백업 모드";
+    }
   }
 
   function addLog(msg) {
@@ -62,83 +124,165 @@
     const pad = n => String(n).padStart(2, "0");
     const ts = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
     state.logs.unshift({ time: ts, actor: ui.actor, msg });
-    if (state.logs.length > 50) state.logs.length = 50;
+    if (state.logs.length > 60) state.logs.length = 60;
+  }
+
+  function mergeTasks(baseTasks, savedTasks) {
+    const map = new Map();
+    (baseTasks || []).forEach(t => map.set(t.id, { ...t }));
+    (savedTasks || []).forEach(t => {
+      if (!t || !t.id) return;
+      if (t._deleted) {
+        map.delete(t.id);
+      } else if (map.has(t.id)) {
+        map.set(t.id, { ...map.get(t.id), ...t });
+      } else {
+        map.set(t.id, { ...t });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
+  }
+
+  function mergeDocs(baseDocs, savedDocs) {
+    const map = new Map();
+    (baseDocs || []).forEach(d => map.set(d.id, { ...d }));
+    (savedDocs || []).forEach(d => {
+      if (!d || !d.id) return;
+      if (d._deleted) {
+        map.delete(d.id);
+      } else if (map.has(d.id)) {
+        map.set(d.id, { ...map.get(d.id), ...d });
+      } else {
+        map.set(d.id, { ...d });
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  }
+
+  function applyIncomingState(incoming) {
+    if (!incoming || typeof incoming !== "object") return;
+    const baseTasks = notionSeed.tasks || [];
+    const baseDocs = [...(SEED.officialDocs || []), ...(notionSeed.docs || [])];
+
+    if (typeof incoming.notice === "string" && incoming.notice.trim()) {
+      state.notice = incoming.notice;
+    }
+    if (Array.isArray(incoming.kpis) && incoming.kpis.length >= 6) {
+      const kMap = new Map(incoming.kpis.map(k => [k.id, k]));
+      state.kpis = SEED.kpis.map(sk => kMap.has(sk.id) ? { ...sk, current: kMap.get(sk.id).current, progress: Number(kMap.get(sk.id).progress ?? sk.progress) } : { ...sk });
+    }
+    if (Array.isArray(incoming.tasks)) {
+      state.tasks = mergeTasks(baseTasks, incoming.tasks);
+    }
+    if (Array.isArray(incoming.docs)) {
+      state.docs = mergeDocs(baseDocs, incoming.docs);
+    }
+    if (Array.isArray(incoming.abTests) && incoming.abTests.length > 0) {
+      state.abTests = incoming.abTests;
+    }
+    if (Array.isArray(incoming.assets20) && incoming.assets20.length > 0) {
+      state.assets20 = incoming.assets20;
+    }
+    if (Array.isArray(incoming.diagnoses) && incoming.diagnoses.length > 0) {
+      state.diagnoses = incoming.diagnoses;
+    }
+    if (Array.isArray(incoming.logs) && incoming.logs.length > 0) {
+      state.logs = incoming.logs;
+    }
+  }
+
+  async function loadRemoteState(showFeedback) {
+    try {
+      const r = await fetch("/api/state", { cache: "no-store" });
+      if (r.ok) {
+        const j = await r.json();
+        ui.lastPullMs = Date.now();
+        if (j.state) {
+          applyIncomingState(j.state);
+          try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch {}
+        }
+        updateSyncIndicator(j.storage, j.lastActor, j.updatedAt);
+        render();
+        if (showFeedback) {
+          showToast(j.lastActor ? `🔄 최신 데이터 동기화 완료 (최근 수정: ${j.lastActor})` : "🔄 공용 저장소 최신 상태입니다");
+        }
+        return true;
+      }
+    } catch {}
+    updateSyncIndicator("offline");
+    if (showFeedback) showToast("⚠️ 서버 연결을 확인해 주세요 (로컬 백업 표시 중)");
+    return false;
   }
 
   async function persistState(silent) {
-    try { localStorage.setItem("cozybeat_t1_hub_state", JSON.stringify(state)); } catch {}
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch {}
     try {
       const r = await fetch("/api/state", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ state })
+        body: JSON.stringify({ actor: ui.actor, state })
       });
       if (r.ok) {
-        document.getElementById("syncStatusText").textContent = "저장 완료 (" + new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) + ")";
-        if (!silent) showToast("✅ 서버에 변경사항이 저장되었습니다 (" + ui.actor + ")");
+        const j = await r.json();
+        ui.lastPullMs = Date.now();
+        updateSyncIndicator(j.storage, j.lastActor || ui.actor, j.updatedAt || new Date().toISOString());
+        if (!silent) showToast(`✅ 공용 클라우드 저장 완료 (${ui.actor})`);
         return;
       }
     } catch {}
-    if (!silent) showToast("💾 브라우저 저장소에 저장되었습니다");
+    updateSyncIndicator("offline");
+    if (!silent) showToast("💾 브라우저에 임시 저장되었습니다");
   }
 
-  function requireUnlock(onSuccess) {
-    if (ui.unlocked) { onSuccess(); return; }
-    openModal(`
-      <h3 style="margin:0 0 6px;">🔓 1팀 편집 잠금 해제</h3>
-      <p style="margin:0 0 14px;color:var(--muted);font-size:13px;">실수로 데이터가 덮어써지는 것을 막기 위해 1팀 비밀번호(4자리)를 입력하면 편집 모드가 켜집니다.</p>
-      <div style="display:flex;gap:8px;">
-        <input class="inp" id="pinInput" type="password" placeholder="1팀 PIN 4자리" value="" style="max-width:200px;" />
-        <button class="btn btn-primary" id="pinConfirmBtn">잠금 해제</button>
-        <button class="btn" id="pinCancelBtn">취소</button>
-      </div>
-    `);
-    const inp = document.getElementById("pinInput");
-    inp.focus();
-    const confirm = () => {
-      if (inp.value.trim() === SEED.teamPin) {
-        ui.unlocked = true;
-        sessionStorage.setItem("t1_unlocked", "1");
-        updateLockBtn();
-        closeModal();
-        showToast("🔓 편집 모드가 켜졌습니다 (" + ui.actor + ")");
-        onSuccess();
-      } else {
-        showToast("❌ 비밀번호가 맞지 않습니다");
-      }
-    };
-    document.getElementById("pinConfirmBtn").onclick = confirm;
-    document.getElementById("pinCancelBtn").onclick = closeModal;
-    inp.onkeydown = e => { if (e.key === "Enter") confirm(); };
-  }
-
+  // Modal helpers
   function openModal(html) {
-    const bd = document.getElementById("modalBackdrop");
     const box = document.getElementById("modalBox");
+    const bd = document.getElementById("modalBackdrop");
+    if (!box || !bd) return;
     box.innerHTML = html;
     bd.classList.add("open");
   }
+
   function closeModal() {
-    document.getElementById("modalBackdrop").classList.remove("open");
+    const bd = document.getElementById("modalBackdrop");
+    if (bd) bd.classList.remove("open");
   }
+
   document.getElementById("modalBackdrop").addEventListener("click", e => {
     if (e.target.id === "modalBackdrop") closeModal();
   });
 
+  window.closeHubModal = closeModal;
+
   window.zoomImage = function (src, caption) {
     openModal(`
       <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:10px;">
-        <strong>${esc(caption || "원본 이미지 보기")}</strong>
-        <button class="btn btn-sm" onclick="document.getElementById('modalBackdrop').classList.remove('open')">닫기 ✕</button>
+        <strong>${esc(caption || "썸네일 원본 보기 (1080 × 1440px)")}</strong>
+        <button class="n-btn" onclick="window.closeHubModal()">닫기 ✕</button>
       </div>
-      <img src="${esc(src)}" alt="${esc(caption)}" style="max-width:85vw;max-height:78vh;display:block;margin:0 auto;border-radius:10px;" />
+      <img src="${esc(src)}" alt="${esc(caption)}" style="max-width:86vw;max-height:78vh;display:block;margin:0 auto;border-radius:8px;border:1px solid var(--n-border);" />
     `);
+  };
+
+  window.copyText = function (txt, label) {
+    navigator.clipboard.writeText(txt).then(() => {
+      showToast(`📋 ${label || "복사 완료"}!`);
+    }).catch(() => {
+      const ta = document.createElement("textarea");
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast(`📋 ${label || "복사 완료"}!`);
+    });
   };
 
   function updateLockBtn() {
     const btn = document.getElementById("lockBtn");
+    if (!btn) return;
     if (ui.unlocked) {
-      btn.textContent = "🔓 편집 가능 (" + ui.actor + ")";
+      btn.textContent = `🔓 편집 가능 (${ui.actor})`;
       btn.classList.add("unlocked");
     } else {
       btn.textContent = "🔒 읽기 전용 (잠금 해제)";
@@ -146,580 +290,1245 @@
     }
   }
 
-  function renderActors() {
-    const grid = document.getElementById("actorGrid");
-    grid.innerHTML = SEED.members.map(m => `
-      <button class="actor-chip ${ui.actor === m.id ? "active" : ""}" data-actor="${esc(m.id)}" title="${esc(m.role)}">${esc(m.id)}</button>
-    `).join("");
-    grid.querySelectorAll(".actor-chip").forEach(b => {
-      b.onclick = () => {
-        ui.actor = b.dataset.actor;
-        localStorage.setItem("t1_actor", ui.actor);
-        renderActors();
-        updateLockBtn();
-        if (ui.tab === "home") renderView();
-        showToast("👤 작업자 전환: " + ui.actor);
-      };
-    });
-  }
-
-  const TAB_META = {
-    home: ["홈 · 1팀 통합 컨트롤타워", "12/26 통합 미팅 핵심 결정 · 노션 일정 동기화 · 8주 마일스톤 · 채널 대문"],
-    compare: ["팀원 시안 비교 보드 (피그마 원본 100%)", "코드 왜곡 없이 피그마 원본 이미지를 모바일/상세 폭으로 나란히 놓고 팀 코멘트를 남깁니다"],
-    master: ["마스터 페이지 조립 보드 (본사 시니어 디자이너 전달용)", "12/26 본사 합의: 구간별 베스트 시안을 골라 종합 ‘마스터 페이지 1개’를 확정합니다"],
-    thumbs: ["썸네일 실전 피드 미리보기 & A/B 퍼널", "네이버 쇼핑 검색창(경쟁사 옆)과 인스타 광고 피드에서 클릭력을 시뮬레이션하고 GA4 결과를 기록합니다"],
-    reviews: ["실구매 리뷰 261건 & 부족점 진단", "업로드된 네이버 스마트스토어 리뷰 261건 전체 키워드·태그 검색 및 카피 원클릭 복사"],
-    compliance: ["EMS 심의 · 팩트 & 글로벌 가이던스 검수기", "의료기기 오인 금지어·상표·가격 주의어를 1초 만에 검수하고 5·6팀 글로벌 가이던스를 점검합니다"],
-    kpi: ["1팀 KPI 진척도 & 회의록·에셋 아카이브", "기본·확장 KPI 10개 달성률 업데이트 및 12/26·12/17·12/14 공식 기준 아카이브"]
-  };
-
-  function switchTab(tab) {
-    ui.tab = tab;
-    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-    const meta = TAB_META[tab] || TAB_META.home;
-    document.getElementById("pageTitle").textContent = meta[0];
-    document.getElementById("pageSub").textContent = meta[1];
-    renderView();
-  }
-
-  function renderView() {
-    const root = document.getElementById("viewRoot");
-    if (ui.tab === "home") return renderHome(root);
-    if (ui.tab === "compare") return renderCompare(root);
-    if (ui.tab === "master") return renderMaster(root);
-    if (ui.tab === "thumbs") return renderThumbs(root);
-    if (ui.tab === "reviews") return renderReviews(root);
-    if (ui.tab === "compliance") return renderCompliance(root);
-    if (ui.tab === "kpi") return renderKpi(root);
-  }
-
-  /* 1. HOME */
-  function renderHome(root) {
-    const avgProgress = Math.round(state.kpis.reduce((s, k) => s + Number(k.progress || 0), 0) / state.kpis.length);
-    const todayStr = "2026-12-26";
-    let filtered = state.tasks.slice();
-    if (ui.taskFilter === "upcoming") filtered = filtered.filter(t => !t.done && (!t.date || t.date >= "2026-12-25"));
-    else if (ui.taskFilter === "mine") filtered = filtered.filter(t => (t.assignees || []).some(a => a.includes(ui.actor) || a.includes("1팀 전체")));
-    else if (ui.taskFilter === "done") filtered = filtered.filter(t => t.done);
-
-    root.innerHTML = `
-      <div class="alert-banner">
-        <div>
-          <strong>📢 [12/26(토) 복정제형 1~6팀 전체 통합 미팅 핵심 확정사항]</strong>
-          <ul>
-            <li><b>실매출 채택 &amp; 비공개 결제 링크 개방</b>: 본사 평가 극찬! 검색 비노출 ‘일부 공개’ 결제 상세페이지가 열려 우리 중계페이지 → 실결제 퍼널 직결 가능</li>
-            <li><b>시니어 디자이너 지원 원칙</b>: 개별 요청 금지, 팀에서 통합한 <b>‘마스터 페이지 딱 1개’</b>만 공식 요청 (좌측 [마스터 페이지 조립기] 활용)</li>
-            <li><b>⚠️ MCP 작업로그 필수</b>: 본사 PM님이 <code>kb_work_log</code>를 직접 열람 중! 작업 후 반드시 각자 이름으로 로그 적층 챙기기</li>
-          </ul>
-        </div>
-        <button class="btn btn-sm" style="flex-shrink:0;" onclick="document.querySelector('[data-tab=kpi]').click()">회의록 전문 보기 →</button>
+  function requireUnlock(onSuccess) {
+    if (ui.unlocked) {
+      if (onSuccess) onSuccess();
+      return;
+    }
+    openModal(`
+      <h3 style="margin:0 0 6px;">🔓 1팀 공용 편집 잠금 해제</h3>
+      <p style="margin:0 0 14px;color:var(--n-muted);font-size:13px;">
+        팀원 누구나 <strong>1팀 공용 비밀번호(4자리)</strong>를 입력하면 공지·KPI·일정·자료·A/B 기록·소재 체크리스트를 수정하고 전 팀원 화면에 공유할 수 있습니다.
+      </p>
+      <div style="margin-bottom:12px;">
+        <label style="display:block;font-size:12px;color:var(--n-muted);margin-bottom:4px;">수정자 이름 선택</label>
+        <select class="inp" id="pinActorSelect" style="max-width:200px;">
+          ${SEED.members.map(m => `<option value="${esc(m.id)}" ${ui.actor === m.id ? "selected" : ""}>${esc(m.id)}</option>`).join("")}
+        </select>
       </div>
-
-      <div class="grid-4">
-        <div class="card stat-card">
-          <span class="tag">D-2 직전 마감</span>
-          <b>12/28 (월)</b>
-          <span>11:00 시안 5개 · 12:00 중간발표 PPT</span>
-        </div>
-        <div class="card stat-card">
-          <span class="tag blue">중간발표회</span>
-          <b>12/31 (목)</b>
-          <span>14:00~16:00 온라인 · 가설/전후 검증</span>
-        </div>
-        <div class="card stat-card">
-          <span class="tag green">1팀 KPI 평균 달성률</span>
-          <b>${avgProgress}%</b>
-          <span>진단 30건 · 리뷰 300건 100% 완료</span>
-        </div>
-        <div class="card stat-card">
-          <span class="tag amber">실구매 VOC DB</span>
-          <b>${reviewsData.length}건</b>
-          <span>본품 리뷰 원문 전체 검색 가능</span>
-        </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input class="inp" id="pinInput" type="password" inputmode="numeric" placeholder="비밀번호 4자리" style="max-width:180px;" />
+        <button class="n-btn n-btn-primary" id="pinConfirmBtn">잠금 해제</button>
+        <button class="n-btn" id="pinCancelBtn">취소</button>
       </div>
-
-      <div class="card" style="margin-bottom:18px;">
-        <div class="card-head">
-          <h2>🔗 흩어진 1팀 채널 한눈에 열기 (통합 대문)</h2>
-          <span style="font-size:12px;color:var(--muted);">노션 · 피그마 · 본사 에셋 441컷 · 가이드 원클릭 이동</span>
-        </div>
-        <div class="link-grid">
-          ${SEED.quickLinks.map(l => `
-            <a class="link-card" href="${esc(l.url)}" target="_blank" rel="noopener">
-              <span class="tag gray">${esc(l.badge)}</span>
-              <strong>${esc(l.title)} ↗</strong>
-              <small>${esc(l.desc)}</small>
-            </a>
-          `).join("")}
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-head">
-            <h2>📅 1팀 일정 · 할 일 (노션 DB 동기화 · ${state.tasks.length}건)</h2>
-            <button class="btn btn-sm btn-primary" id="addTaskBtn">+ 할 일 추가</button>
-          </div>
-          <div class="filter-bar">
-            <button class="chip ${ui.taskFilter === "upcoming" ? "active" : ""}" data-tf="upcoming">🔥 다가오는 일정 (12/25~)</button>
-            <button class="chip ${ui.taskFilter === "mine" ? "active" : ""}" data-tf="mine">👤 ${esc(ui.actor)} 관련</button>
-            <button class="chip ${ui.taskFilter === "all" ? "active" : ""}" data-tf="all">전체 보기</button>
-            <button class="chip ${ui.taskFilter === "done" ? "active" : ""}" data-tf="done">완료됨</button>
-          </div>
-          <div style="max-height:400px;overflow-y:auto;">
-            ${filtered.length === 0 ? `<p style="color:var(--muted);padding:12px;">해당 조건의 일정이 없습니다.</p>` : filtered.map(t => `
-              <div class="task-row ${t.done ? "done" : ""}">
-                <input type="checkbox" ${t.done ? "checked" : ""} data-tid="${esc(t.id)}" class="task-chk" style="cursor:pointer;width:16px;height:16px;" />
-                <span class="task-date">${esc(t.date || "상시")}</span>
-                <div class="task-title">
-                  ${esc(t.title)}
-                  ${t.note ? `<div style="font-size:11.5px;color:var(--muted);font-weight:400;">${esc(t.note)}</div>` : ""}
-                </div>
-                <span class="tag ${t.category === "마감" ? "" : "gray"}">${esc((t.assignees || []).join("·") || t.category)}</span>
-                ${t.link ? `<a class="btn btn-sm" href="${esc(t.link)}" target="_blank" rel="noopener">링크 ↗</a>` : ""}
-              </div>
-            `).join("")}
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h2>🗺️ 8주 마일스톤 &amp; 1팀 R&amp;R</h2>
-            <span class="tag blue">현재: 3~4주차 전환점</span>
-          </div>
-          <table class="data-table" style="margin-bottom:16px;">
-            <thead><tr><th>주차</th><th>핵심 목표 (누적 기준)</th><th>상태</th></tr></thead>
-            <tbody>
-              <tr><td><b>1~2주</b> (~12/18)</td><td>진단 30건 · 리뷰 300건 · 시안 v1(소재 5)</td><td><span class="tag green">완료</span></td></tr>
-              <tr><td><b>3주</b> (12/21~26)</td><td>개인 시안 4종 + 공동 V3 · 12/26 전체 통합 미팅</td><td><span class="tag green">완료</span></td></tr>
-              <tr style="background:#FFF8F5;"><td><b>4주</b> (12/28~31)</td><td>12/28 시안 5종·PPT 제출 · A/B 1차 · 12/31 중간발표</td><td><span class="tag">진행중</span></td></tr>
-              <tr><td><b>5~6주</b> (1/4~15)</td><td>일부 공개 결제/스토어 1차 적용 · A/B 2~4차 · 최종안</td><td><span class="tag gray">예정</span></td></tr>
-              <tr><td><b>7~8주</b> (1/18~29)</td><td>A/B 5차 · 3주 전환율 실측 마감 · 1/29 최종발표</td><td><span class="tag gray">예정</span></td></tr>
-            </tbody>
-          </table>
-          <h3 style="font-size:13.5px;margin:10px 0 8px;">👥 마케팅 1팀 역할 분담</h3>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            ${SEED.members.map(m => `
-              <div style="padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#FAF9F7;">
-                <strong style="color:${m.color};">${esc(m.id)}</strong>
-                <div style="font-size:11.8px;color:var(--muted);">${esc(m.role)}</div>
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      </div>
-    `;
-
-    root.querySelectorAll("[data-tf]").forEach(b => {
-      b.onclick = () => { ui.taskFilter = b.dataset.tf; renderHome(root); };
-    });
-    root.querySelectorAll(".task-chk").forEach(chk => {
-      chk.onchange = () => {
-        const target = state.tasks.find(x => x.id === chk.dataset.tid);
-        if (!target) return;
-        if (!ui.unlocked) {
-          chk.checked = !chk.checked;
-          requireUnlock(() => {
-            target.done = !target.done;
-            addLog(`일정 상태 변경: "${target.title}" → ${target.done ? "완료" : "할 일"}`);
-            persistState(false);
-            renderHome(root);
-          });
-          return;
+    `);
+    const inp = document.getElementById("pinInput");
+    const sel = document.getElementById("pinActorSelect");
+    inp.focus();
+    const confirm = () => {
+      if (inp.value.trim() === SEED.teamPin) {
+        if (sel && sel.value) {
+          ui.actor = sel.value;
+          localStorage.setItem("t1_actor", ui.actor);
+          renderActorGrid();
         }
-        target.done = chk.checked;
-        addLog(`일정 상태 변경: "${target.title}" → ${target.done ? "완료" : "할 일"}`);
-        persistState(false);
-        renderHome(root);
+        ui.unlocked = true;
+        sessionStorage.setItem("t1_unlocked", "1");
+        updateLockBtn();
+        closeModal();
+        render();
+        showToast(`🔓 편집 모드가 켜졌습니다 (${ui.actor})`);
+        if (onSuccess) onSuccess();
+      } else {
+        showToast("❌ 비밀번호가 일치하지 않습니다");
+      }
+    };
+    document.getElementById("pinConfirmBtn").onclick = confirm;
+    document.getElementById("pinCancelBtn").onclick = closeModal;
+    inp.onkeydown = e => { if (e.key === "Enter") confirm(); };
+  }
+
+  // Notion 2-way Sync
+  function updateNotionBtn() {
+    const btn = document.getElementById("notionSyncBtn");
+    if (!btn) return;
+    if (ui.notionSyncing) {
+      btn.textContent = "🔄 노션 동기화 중...";
+    } else if (ui.notionConnected) {
+      btn.textContent = "🟢 노션 연동됨";
+      btn.style.borderColor = "#B7D9C4";
+      btn.style.background = "#EDF3EC";
+      btn.style.color = "#2B7A4B";
+    } else {
+      btn.textContent = "🔗 노션 연동";
+      btn.style.borderColor = "";
+      btn.style.background = "";
+      btn.style.color = "";
+    }
+  }
+
+  async function syncWithNotion(silent) {
+    ui.notionSyncing = true;
+    updateNotionBtn();
+    try {
+      const r = await fetch("/api/notion", { cache: "no-store" });
+      const j = await r.json();
+      ui.notionSyncing = false;
+      if (j.ok && j.connected) {
+        ui.notionConnected = true;
+        ui.notionError = "";
+        ui.notionLastSync = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+        if (Array.isArray(j.tasks) && j.tasks.length) {
+          state.tasks = mergeTasks(j.tasks, state.tasks.filter(t => String(t.id).startsWith("custom_")));
+        }
+        if (Array.isArray(j.docs) && j.docs.length) {
+          state.docs = mergeDocs([...(SEED.officialDocs || []), ...j.docs], state.docs.filter(d => String(d.id).startsWith("cdoc_")));
+        }
+        updateNotionBtn();
+        render();
+        if (!silent) showToast(`🟢 노션 실시간 동기화 완료 (${j.tasks?.length || 0}개 일정)`);
+        return true;
+      }
+      ui.notionConnected = Boolean(j.connected);
+      ui.notionError = j.error || "";
+    } catch (err) {
+      ui.notionSyncing = false;
+      ui.notionError = String(err.message || err);
+    }
+    updateNotionBtn();
+    return false;
+  }
+
+  async function pushNotionAction(payload) {
+    if (!ui.notionConnected) return null;
+    try {
+      const r = await fetch("/api/notion", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      return await r.json();
+    } catch {
+      return null;
+    }
+  }
+
+  function openNotionConnectModal() {
+    openModal(`
+      <div style="max-width:520px;">
+        <h3 style="margin:0 0 6px;">🔗 노션 API 실시간 양방향 연동</h3>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--n-muted);">
+          현재 대시보드에는 <strong>12/30 기준 팀 노션 일정(${state.tasks.length}건) 및 자료(${state.docs.length}건)</strong>가 기본 내장되어 있으며, 대시보드 내 수정 사항은 <strong>공용 클라우드 저장소</strong>를 통해 모든 팀원에게 즉시 공유됩니다.<br/>
+          노션 원본 DB와도 실시간 자동 반영하려면 노션 통합 시크릿 토큰을 연결해 주세요.
+        </p>
+        <div class="n-callout ${ui.notionConnected ? "green" : "gray"}" style="margin-bottom:12px;">
+          <span class="n-callout-ico">${ui.notionConnected ? "🟢" : "ℹ️"}</span>
+          <div>
+            <strong>상태: ${ui.notionConnected ? `노션 API 실시간 연결됨 (최근 동기화 ${ui.notionLastSync || "완료"})` : "내장 스냅샷 + 대시보드 클라우드 공유 활성"}</strong>
+            ${ui.notionError ? `<div style="color:var(--n-coral);font-size:12px;margin-top:3px;">${esc(ui.notionError)}</div>` : ""}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <input class="inp" id="notionTokenInp" type="password" placeholder="ntn_... 또는 secret_... 입력" />
+          <button class="n-btn n-btn-primary" id="notionConnectConfirm">연결 · 동기화</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <button class="n-btn" id="notionPullNowBtn" ${ui.notionConnected ? "" : "disabled"}>🔄 지금 노션에서 다시 불러오기</button>
+          <button class="n-btn" onclick="window.closeHubModal()">닫기</button>
+        </div>
+      </div>
+    `);
+    document.getElementById("notionConnectConfirm").onclick = async () => {
+      const tok = document.getElementById("notionTokenInp").value.trim();
+      if (!tok) { showToast("토큰을 입력해 주세요"); return; }
+      const btn = document.getElementById("notionConnectConfirm");
+      btn.textContent = "연결 중...";
+      btn.disabled = true;
+      try {
+        const r = await fetch("/api/notion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "connect", token: tok })
+        });
+        const j = await r.json();
+        if (j.ok && j.connected) {
+          ui.notionConnected = true;
+          ui.notionLastSync = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+          if (Array.isArray(j.tasks)) state.tasks = mergeTasks(j.tasks, state.tasks.filter(t => String(t.id).startsWith("custom_")));
+          if (Array.isArray(j.docs)) state.docs = mergeDocs([...(SEED.officialDocs || []), ...j.docs], state.docs.filter(d => String(d.id).startsWith("cdoc_")));
+          updateNotionBtn();
+          closeModal();
+          await persistState(true);
+          render();
+          showToast("🟢 노션 양방향 연동이 완료되었습니다!");
+        } else {
+          btn.textContent = "연결 · 동기화";
+          btn.disabled = false;
+          showToast("❌ 연결 실패: " + (j.error || "권한을 확인해 주세요"));
+        }
+      } catch {
+        btn.textContent = "연결 · 동기화";
+        btn.disabled = false;
+        showToast("❌ 네트워크 오류");
+      }
+    };
+    const pullBtn = document.getElementById("notionPullNowBtn");
+    if (pullBtn) {
+      pullBtn.onclick = async () => {
+        closeModal();
+        await syncWithNotion(false);
+      };
+    }
+  }
+
+  // Sidebar & Navigation
+  function renderActorGrid() {
+    const grid = document.getElementById("actorGrid");
+    if (!grid) return;
+    grid.innerHTML = SEED.members.map(m => `
+      <button class="n-actor-btn ${ui.actor === m.id ? "active" : ""}" data-actor="${esc(m.id)}">${esc(m.id)}</button>
+    `).join("");
+    grid.querySelectorAll("[data-actor]").forEach(btn => {
+      btn.onclick = () => {
+        ui.actor = btn.dataset.actor;
+        localStorage.setItem("t1_actor", ui.actor);
+        renderActorGrid();
+        updateLockBtn();
+        showToast(`👤 작성자가 '${ui.actor}'님으로 선택되었습니다`);
       };
     });
+  }
 
-    document.getElementById("addTaskBtn").onclick = () => {
-      requireUnlock(() => {
-        openModal(`
-          <h3 style="margin:0 0 12px;">+ 새 팀 할 일 / 일정 추가</h3>
-          <div style="display:grid;gap:10px;min-width:340px;">
-            <input class="inp" id="ntTitle" placeholder="할 일 제목 (예: 마스터 페이지 시니어 디자이너 요청본 확정)" />
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <input class="inp" id="ntDate" type="date" value="2026-12-28" />
-              <input class="inp" id="ntOwner" placeholder="담당 (예: 1팀 전체, 김은혜)" value="${esc(ui.actor)}" />
+  function updateNavUI() {
+    document.querySelectorAll(".n-nav-item[data-tab]").forEach(b => {
+      b.classList.toggle("active", b.dataset.tab === ui.tab);
+    });
+    const labels = {
+      home: "⚡ 코지비트 1팀 / 🏠 대시보드 홈",
+      ab: "⚡ 코지비트 1팀 / 🧪 A/B 테스트 · 소재 20건",
+      tools: "⚡ 코지비트 1팀 / 💬 리뷰 261건 · 심의 검수"
+    };
+    const bc = document.getElementById("breadcrumb");
+    if (bc) bc.textContent = labels[ui.tab] || labels.home;
+  }
+
+  // =========================================================================
+  // TAB 1: HOME (공지 + 누적 KPI + 공동 일정 달력 + 자료 아카이브)
+  // =========================================================================
+  function openEditNoticeModal() {
+    requireUnlock(() => {
+      openModal(`
+        <div style="width:min(580px, 86vw);">
+          <h3 style="margin:0 0 8px;">📌 이번 주 1팀 핵심 공지 수정</h3>
+          <p style="margin:0 0 10px;font-size:12.5px;color:var(--n-muted);">줄바꿈으로 항목을 구분해 작성하면 홈 최상단 공지 박스에 전 팀원 공통으로 표시됩니다.</p>
+          <textarea class="inp" id="noticeTextarea" rows="6" style="line-height:1.6;">${esc(state.notice)}</textarea>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+            <button class="n-btn" onclick="window.closeHubModal()">취소</button>
+            <button class="n-btn n-btn-primary" id="saveNoticeBtn">저장 및 공유</button>
+          </div>
+        </div>
+      `);
+      document.getElementById("saveNoticeBtn").onclick = async () => {
+        const val = document.getElementById("noticeTextarea").value.trim();
+        if (!val) { showToast("공지 내용을 입력해 주세요"); return; }
+        state.notice = val;
+        addLog("상단 팀 핵심 공지 업데이트");
+        closeModal();
+        render();
+        await persistState(false);
+      };
+    });
+  }
+
+  function openTaskModal(taskId, defaultDate) {
+    const existing = taskId ? state.tasks.find(t => t.id === taskId) : null;
+    if (!existing && !ui.unlocked) {
+      requireUnlock(() => openTaskModal(null, defaultDate));
+      return;
+    }
+    const isEdit = Boolean(existing);
+    const t = existing || {
+      id: "custom_" + Date.now(),
+      title: "",
+      date: defaultDate || todayStr,
+      category: "일정",
+      assignees: [ui.actor],
+      done: false,
+      note: "",
+      link: ""
+    };
+    const canDelete = isEdit && !t.notionPageId;
+
+    openModal(`
+      <div style="width:min(520px, 86vw);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">${isEdit ? "📅 일정 · 할 일 상세 / 수정" : "➕ 새 일정 · 할 일 추가"}</h3>
+          <button class="n-btn" onclick="window.closeHubModal()">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">제목 *</label>
+            <input class="inp" id="tmTitle" value="${esc(t.title)}" placeholder="예: 1차 A/B 테스트 48시간 GA4 중간 점검" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">날짜</label>
+              <input class="inp" id="tmDate" type="date" value="${esc(t.date || todayStr)}" />
             </div>
-            <input class="inp" id="ntNote" placeholder="메모 / 출처 (선택)" />
-            <div style="display:flex;gap:8px;justify-content:flex-end;">
-              <button class="btn" onclick="document.getElementById('modalBackdrop').classList.remove('open')">취소</button>
-              <button class="btn btn-primary" id="ntSaveBtn">추가 후 저장</button>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">구분</label>
+              <select class="inp" id="tmCat">
+                ${["일정", "마감", "할 일", "회의", "발표"].map(c => `<option value="${c}" ${t.category === c ? "selected" : ""}>${c}</option>`).join("")}
+              </select>
             </div>
           </div>
-        `);
-        document.getElementById("ntSaveBtn").onclick = () => {
-          const title = document.getElementById("ntTitle").value.trim();
-          if (!title) return showToast("제목을 입력해 주세요");
-          state.tasks.unshift({
-            id: "custom_" + Date.now(),
-            title,
-            date: document.getElementById("ntDate").value,
-            assignees: [document.getElementById("ntOwner").value.trim() || ui.actor],
-            category: "일정",
-            note: document.getElementById("ntNote").value.trim(),
-            done: false
-          });
-          addLog(`새 일정 추가: "${title}"`);
-          closeModal();
-          persistState(false);
-          renderHome(root);
+          <div>
+            <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:4px;">담당자 (복수 선택 가능)</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;" id="tmAssignees">
+              ${["1팀 전체", ...SEED.members.map(m => m.id)].map(name => {
+                const checked = (t.assignees || []).includes(name);
+                return `<label style="display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:3px 8px;border:1px solid var(--n-border);border-radius:5px;cursor:pointer;">
+                  <input type="checkbox" value="${esc(name)}" ${checked ? "checked" : ""} /> ${esc(name)}
+                </label>`;
+              }).join("")}
+            </div>
+          </div>
+          <div>
+            <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">메모 / 회의 요약</label>
+            <textarea class="inp" id="tmNote" rows="3" placeholder="장소, 핵심 안건, 참고 메모">${esc(t.note || "")}</textarea>
+          </div>
+          <div>
+            <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">관련 링크 (선택)</label>
+            <input class="inp" id="tmLink" value="${esc(t.link || "")}" placeholder="https://..." />
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="tmDone" ${t.done ? "checked" : ""} /> 완료 처리됨 (체크 시 취소선 표시)
+          </label>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:6px;">
+            ${t.link ? `<a class="n-btn" href="${esc(t.link)}" target="_blank" rel="noopener">🔗 관련 링크 열기 ↗</a>` : ""}
+            ${t.notionUrl ? `<a class="n-btn" href="${esc(t.notionUrl)}" target="_blank" rel="noopener">📝 노션 원본 ↗</a>` : ""}
+            ${canDelete ? `<button class="n-btn" id="tmDeleteBtn" style="color:var(--n-coral);">🗑️ 삭제</button>` : ""}
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="n-btn" onclick="window.closeHubModal()">닫기</button>
+            <button class="n-btn n-btn-primary" id="tmSaveBtn">${isEdit ? "수정 저장" : "일정 등록"}</button>
+          </div>
+        </div>
+      </div>
+    `);
+
+    document.getElementById("tmSaveBtn").onclick = () => {
+      requireUnlock(async () => {
+        const title = document.getElementById("tmTitle").value.trim();
+        if (!title) { showToast("제목을 입력해 주세요"); return; }
+        const date = document.getElementById("tmDate").value;
+        const category = document.getElementById("tmCat").value;
+        const assignees = Array.from(document.querySelectorAll("#tmAssignees input:checked")).map(el => el.value);
+        const note = document.getElementById("tmNote").value.trim();
+        const link = document.getElementById("tmLink").value.trim();
+        const done = document.getElementById("tmDone").checked;
+
+        const updated = {
+          ...t,
+          title,
+          date,
+          category,
+          assignees: assignees.length ? assignees : ["1팀 전체"],
+          note,
+          link,
+          done,
+          status: done ? "완료" : "할 일"
         };
+
+        if (isEdit) {
+          const idx = state.tasks.findIndex(x => x.id === t.id);
+          if (idx >= 0) state.tasks[idx] = updated;
+          if (t.notionPageId && t.done !== done) {
+            pushNotionAction({ action: "toggle_task", notionPageId: t.notionPageId, done });
+          }
+          addLog(`일정 수정: ${title}`);
+        } else {
+          state.tasks.push(updated);
+          state.tasks.sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
+          const res = await pushNotionAction({ action: "create_task", task: updated });
+          if (res?.ok && res.notionPageId) updated.notionPageId = res.notionPageId;
+          addLog(`새 일정 추가: ${title} (${date})`);
+        }
+        closeModal();
+        render();
+        await persistState(false);
       });
     };
-  }
 
-  /* 2. COMPARE BOARD */
-  function renderCompare(root) {
-    const activeDesigns = SEED.designs.filter(d => ui.compareSelected.includes(d.id));
-    root.innerHTML = `
-      <div class="card" style="margin-bottom:16px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-          <div class="filter-bar" style="margin:0;">
-            <strong style="font-size:12.5px;margin-right:4px;">비교할 시안 선택:</strong>
-            ${SEED.designs.map(d => `
-              <button class="chip ${ui.compareSelected.includes(d.id) ? "active" : ""}" data-cid="${esc(d.id)}">
-                ${esc(d.author.split(" ")[0])} · ${esc(d.badge)}
-              </button>
-            `).join("")}
-          </div>
-          <div style="display:flex;gap:6px;align-items:center;">
-            <span style="font-size:12px;color:var(--muted);">화면 폭:</span>
-            <button class="btn btn-sm ${ui.compareWidth === 370 ? "btn-primary" : ""}" data-cw="370">모바일 370px</button>
-            <button class="btn btn-sm ${ui.compareWidth === 480 ? "btn-primary" : ""}" data-cw="480">와이드 480px</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="compare-columns" style="grid-template-columns: repeat(${Math.max(1, activeDesigns.length)}, minmax(${ui.compareWidth}px, 1fr));">
-        ${activeDesigns.map(d => {
-          const comments = state.designComments[d.id] || [];
-          return `
-            <div class="phone-col">
-              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
-                <div>
-                  <span class="tag">${esc(d.badge)} · ${esc(d.updated)}</span>
-                  <h3 style="margin:5px 0 2px;font-size:14.5px;">${esc(d.title)}</h3>
-                </div>
-                <a class="btn btn-sm" href="${esc(d.figmaUrl)}" target="_blank" rel="noopener">피그마 ↗</a>
-              </div>
-              <p style="margin:0 0 10px;font-size:12.2px;color:var(--muted);">${esc(d.summary)}</p>
-
-              <div class="phone-viewport">
-                ${d.images.map(img => `
-                  <div class="fig-cap">📌 ${esc(img.label)} (클릭해 확대)</div>
-                  <img src="${esc(img.src)}" alt="${esc(img.label)}" loading="lazy" onclick="zoomImage('${esc(img.src)}', '${esc(d.title + " - " + img.label)}')" />
-                `).join("")}
-              </div>
-
-              <div class="comment-box">
-                <strong style="font-size:12.5px;display:block;margin-bottom:6px;">💬 팀원 피드백 (${comments.length})</strong>
-                ${comments.map(c => `
-                  <div class="comment-item">
-                    <b>${esc(c.author)}</b> <span style="color:var(--muted);font-size:11px;">${esc(c.date)}</span><br/>
-                    ${esc(c.text)}
-                  </div>
-                `).join("")}
-                <div style="display:flex;gap:6px;margin-top:8px;">
-                  <input class="inp" placeholder="${esc(ui.actor)} 이름으로 피드백 남기기..." data-cinput="${esc(d.id)}" style="font-size:12.2px;padding:6px 9px;" />
-                  <button class="btn btn-sm btn-primary" data-csend="${esc(d.id)}">등록</button>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join("")}
-      </div>
-    `;
-
-    root.querySelectorAll("[data-cid]").forEach(b => {
-      b.onclick = () => {
-        const id = b.dataset.cid;
-        if (ui.compareSelected.includes(id)) {
-          if (ui.compareSelected.length === 1) return showToast("최소 1개 시안은 선택되어 있어야 합니다");
-          ui.compareSelected = ui.compareSelected.filter(x => x !== id);
-        } else {
-          ui.compareSelected.push(id);
-        }
-        renderCompare(root);
-      };
-    });
-    root.querySelectorAll("[data-cw]").forEach(b => {
-      b.onclick = () => { ui.compareWidth = Number(b.dataset.cw); renderCompare(root); };
-    });
-    root.querySelectorAll("[data-csend]").forEach(btn => {
-      btn.onclick = () => {
-        const did = btn.dataset.csend;
-        const inp = root.querySelector(`[data-cinput="${did}"]`);
-        const txt = inp.value.trim();
-        if (!txt) return;
-        requireUnlock(() => {
-          if (!state.designComments[did]) state.designComments[did] = [];
-          state.designComments[did].push({ author: ui.actor, date: "12/26", text: txt });
-          addLog(`시안 코멘트 등록 (${did}): "${txt.slice(0, 28)}"`);
-          persistState(false);
-          renderCompare(root);
+    const delBtn = document.getElementById("tmDeleteBtn");
+    if (delBtn) {
+      delBtn.onclick = () => {
+        requireUnlock(async () => {
+          state.tasks = state.tasks.filter(x => x.id !== t.id);
+          addLog(`일정 삭제: ${t.title}`);
+          closeModal();
+          render();
+          await persistState(false);
         });
       };
+    }
+  }
+
+  function openAddDocModal(docId) {
+    const existing = docId ? state.docs.find(d => d.id === docId) : null;
+    requireUnlock(() => {
+      const isEdit = Boolean(existing);
+      const d = existing || {
+        id: "cdoc_" + Date.now(),
+        title: "",
+        authors: [ui.actor],
+        week: "4주차",
+        category: "팀 자료",
+        summary: "",
+        date: todayStr,
+        link: ""
+      };
+      const canDelete = isEdit && String(d.id).startsWith("cdoc_");
+
+      openModal(`
+        <div style="width:min(520px, 86vw);">
+          <h3 style="margin:0 0 10px;">${isEdit ? "🗂️ 자료 수정" : "➕ 새 자료 · 회의록 등록"}</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">자료 제목 *</label>
+              <input class="inp" id="dmTitle" value="${esc(d.title)}" placeholder="예: [4주차] 1차 A/B 테스트 72시간 GA4 중간 리포트" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">작성/공유자</label>
+                <select class="inp" id="dmAuthor">
+                  ${["김은혜", "신정민", "이정훈", "김소영", "1팀 전체", "PD님 공유 기준 자료"].map(a => `<option value="${a}" ${(d.authors || [])[0] === a ? "selected" : ""}>${a}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">주차</label>
+                <select class="inp" id="dmWeek">
+                  ${["1주차", "2주차", "3주차", "4주차", "5주차", "6주차", "7주차", "8주차"].map(w => `<option value="${w}" ${d.week === w ? "selected" : ""}>${w}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">분류</label>
+                <select class="inp" id="dmCat">
+                  ${["팀 자료", "회의록", "A/B 배포", "PD님 공유 기준", "리뷰·설문", "시안·기획"].map(c => `<option value="${c}" ${d.category === c ? "selected" : ""}>${c}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">링크 URL *</label>
+              <input class="inp" id="dmLink" value="${esc(d.link || "")}" placeholder="https://docs.google.com/... 또는 피그마·노션 링크" />
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">한 줄 요약</label>
+              <input class="inp" id="dmSummary" value="${esc(d.summary || "")}" placeholder="핵심 내용 한 줄 요약" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:16px;">
+            <div>
+              ${canDelete ? `<button class="n-btn" id="dmDelBtn" style="color:var(--n-coral);">🗑️ 삭제</button>` : ""}
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="n-btn" onclick="window.closeHubModal()">취소</button>
+              <button class="n-btn n-btn-primary" id="dmSaveBtn">${isEdit ? "수정 저장" : "자료 등록"}</button>
+            </div>
+          </div>
+        </div>
+      `);
+
+      document.getElementById("dmSaveBtn").onclick = async () => {
+        const title = document.getElementById("dmTitle").value.trim();
+        const link = document.getElementById("dmLink").value.trim();
+        if (!title) { showToast("자료 제목을 입력해 주세요"); return; }
+        const updated = {
+          ...d,
+          title,
+          authors: [document.getElementById("dmAuthor").value],
+          week: document.getElementById("dmWeek").value,
+          category: document.getElementById("dmCat").value,
+          link: link || SEED.notionUrl,
+          summary: document.getElementById("dmSummary").value.trim(),
+          date: d.date || todayStr
+        };
+        if (isEdit) {
+          const idx = state.docs.findIndex(x => x.id === d.id);
+          if (idx >= 0) state.docs[idx] = updated;
+          addLog(`자료 수정: ${title}`);
+        } else {
+          state.docs.unshift(updated);
+          await pushNotionAction({ action: "create_doc", doc: updated });
+          addLog(`새 자료 등록: ${title}`);
+        }
+        closeModal();
+        render();
+        await persistState(false);
+      };
+
+      const delBtn = document.getElementById("dmDelBtn");
+      if (delBtn) {
+        delBtn.onclick = async () => {
+          state.docs = state.docs.filter(x => x.id !== d.id);
+          addLog(`자료 삭제: ${d.title}`);
+          closeModal();
+          render();
+          await persistState(false);
+        };
+      }
     });
   }
 
-  /* 3. MASTER PAGE ASSEMBLER */
-  function renderMaster(root) {
-    const pickedList = SEED.masterSlots.map(slot => {
-      const selId = state.masterSelections[slot.slotId] || slot.selected;
-      const opt = slot.options.find(o => o.id === selId) || slot.options[0];
-      return { slot, opt };
+  function renderCalendarCells() {
+    const year = ui.calYear;
+    const month = ui.calMonth; // 1..12
+    const firstDay = new Date(year, month - 1, 1);
+    const startDow = firstDay.getDay(); // 0=Sun
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const prevMonthDays = new Date(year, month - 1, 0).getDate();
+
+    const filteredTasks = state.tasks.filter(t => {
+      if (ui.calAssignee === "전체") return true;
+      const arr = t.assignees || [];
+      return arr.includes(ui.calAssignee) || arr.includes("1팀 전체");
     });
 
+    const byDate = {};
+    filteredTasks.forEach(t => {
+      if (!t.date) return;
+      if (!byDate[t.date]) byDate[t.date] = [];
+      byDate[t.date].push(t);
+    });
+
+    const totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
+    const pad = n => String(n).padStart(2, "0");
+    let cellsHtml = ["일", "월", "화", "수", "목", "금", "토"].map(d => `<div class="cal-dow">${d}</div>`).join("");
+
+    for (let i = 0; i < totalCells; i++) {
+      const offset = i - startDow + 1;
+      let cellYear = year, cellMonth = month, dayNum = offset, other = false;
+      if (offset < 1) {
+        other = true;
+        dayNum = prevMonthDays + offset;
+        cellMonth = month - 1;
+        if (cellMonth < 1) { cellMonth = 12; cellYear--; }
+      } else if (offset > daysInMonth) {
+        other = true;
+        dayNum = offset - daysInMonth;
+        cellMonth = month + 1;
+        if (cellMonth > 12) { cellMonth = 1; cellYear++; }
+      }
+      const dateStr = `${cellYear}-${pad(cellMonth)}-${pad(dayNum)}`;
+      const isToday = dateStr === todayStr;
+      const evs = byDate[dateStr] || [];
+
+      cellsHtml += `
+        <div class="cal-cell ${other ? "other-month" : ""} ${isToday ? "today" : ""}" data-cell-date="${dateStr}">
+          <div class="cal-day-num">
+            <span>${dayNum}${isToday ? " · 오늘" : ""}</span>
+            ${!other ? `<button class="n-btn" data-quick-add="${dateStr}" style="padding:0 5px;font-size:11px;border:0;color:var(--n-muted);" title="이 날짜에 일정 추가">+</button>` : ""}
+          </div>
+          ${evs.map(ev => {
+            const isDeadline = /마감|발표|제출/.test(ev.category || "") || /마감|발표/.test(ev.title || "");
+            return `<div class="cal-ev ${isDeadline ? "deadline" : ""} ${ev.done ? "done" : ""}" data-task-id="${esc(ev.id)}" title="${esc(ev.title)} (${esc((ev.assignees || []).join(", "))})">
+              ${ev.done ? "✓ " : ""}${esc(ev.title)}
+            </div>`;
+          }).join("")}
+        </div>
+      `;
+    }
+    return `<div class="cal-grid">${cellsHtml}</div>`;
+  }
+
+  function renderCalendarList() {
+    const pad = n => String(n).padStart(2, "0");
+    const prefix = `${ui.calYear}-${pad(ui.calMonth)}`;
+    const list = state.tasks.filter(t => {
+      const matchMonth = (t.date || "").startsWith(prefix);
+      const matchAssignee = ui.calAssignee === "전체" || (t.assignees || []).includes(ui.calAssignee) || (t.assignees || []).includes("1팀 전체");
+      return matchMonth && matchAssignee;
+    });
+
+    if (!list.length) {
+      return `<div class="n-card" style="text-align:center;color:var(--n-muted);padding:24px;">해당 월·담당자의 일정이 없습니다.</div>`;
+    }
+
+    return `
+      <div class="n-table-wrap">
+        <table class="n-table">
+          <thead>
+            <tr>
+              <th style="width:52px;text-align:center;">완료</th>
+              <th style="width:105px;">날짜</th>
+              <th style="width:76px;">구분</th>
+              <th>일정 · 할 일</th>
+              <th style="width:130px;">담당</th>
+              <th>메모</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map(t => `
+              <tr>
+                <td style="text-align:center;">
+                  <input type="checkbox" data-toggle-task="${esc(t.id)}" ${t.done ? "checked" : ""} />
+                </td>
+                <td style="white-space:nowrap;font-weight:${t.date === todayStr ? "700" : "400"};color:${t.date === todayStr ? "var(--n-coral)" : "inherit"};">${esc(t.date || "-")}</td>
+                <td><span class="n-tag ${/마감|발표/.test(t.category || "") ? "red" : "blue"}">${esc(t.category || "일정")}</span></td>
+                <td>
+                  <a href="#" data-task-id="${esc(t.id)}" style="text-decoration:${t.done ? "line-through" : "none"};font-weight:600;color:${t.done ? "var(--n-muted)" : "var(--n-text)"};">${esc(t.title)}</a>
+                </td>
+                <td>${(t.assignees || []).map(a => `<span class="n-tag">${esc(a)}</span>`).join(" ")}</td>
+                <td style="color:var(--n-muted);font-size:12px;">
+                  ${esc((t.note || "").slice(0, 65))}
+                  ${t.link ? `<a href="${esc(t.link)}" target="_blank" rel="noopener" style="color:var(--n-blue);margin-left:4px;">링크↗</a>` : ""}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderHome(root) {
+    const kpiById = id => state.kpis.find(k => k.id === id) || { current: "-", progress: 0 };
+    const kCvr = kpiById("kpi_cvr");
+    const kRev = kpiById("kpi_rev");
+    const kAsset = kpiById("kpi_asset");
+    const kAb = kpiById("kpi_ab");
+    const kSurvey = kpiById("kpi_survey");
+    const doneAssetCount = state.assets20.filter(a => a.done).length;
+
+    const docTabs = ["전체", "PD님 공유 기준 자료", "회의록", "A/B 배포", "김은혜", "신정민", "이정훈", "김소영"];
+    const filteredDocs = state.docs.filter(d => {
+      const q = ui.docQuery.trim().toLowerCase();
+      if (q) {
+        const hay = `${d.title} ${d.summary || ""} ${(d.authors || []).join(" ")} ${d.category || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (ui.docFilter === "전체") return true;
+      if (ui.docFilter === "PD님 공유 기준 자료") return (d.authors || []).some(a => a.includes("PD")) || (d.category || "").includes("PD");
+      if (ui.docFilter === "회의록") return (d.category || "").includes("회의") || d.title.includes("회의") || d.title.includes("미팅");
+      if (ui.docFilter === "A/B 배포") return (d.category || "").includes("A/B") || d.title.includes("A/B");
+      return (d.authors || []).includes(ui.docFilter) || (d.authors || []).includes("1팀 전체");
+    });
+
+    const noticeLines = (state.notice || SEED.defaultNotice).split("\n").filter(Boolean);
+
     root.innerHTML = `
-      <div class="card" style="margin-bottom:16px;background:var(--surface-warm);border-color:#F5D0C8;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div class="n-page-header">
+        <span class="n-page-icon">⚡</span>
+        <h1 class="n-page-title">코지비트 1팀 통합 대시보드</h1>
+        <p class="n-page-desc">복정제형 · 필메프 5기 · 좌측에서 본인 이름을 고르고 우측 상단 <strong>잠금 해제(0129)</strong>를 누르면 팀원 누구나 수정·저장할 수 있습니다.</p>
+      </div>
+
+      <div class="n-callout yellow" style="justify-content:space-between;align-items:flex-start;">
+        <div style="display:flex;gap:11px;align-items:flex-start;">
+          <span class="n-callout-ico">📌</span>
           <div>
-            <strong style="color:var(--coral-dark);font-size:14px;">🎯 12/26 본사 통합 미팅 결정: “시니어 디자이너에게는 종합된 ‘마스터 페이지 1개’만 공식 요청”</strong>
-            <p style="margin:3px 0 0;font-size:12.5px;color:var(--muted);">피그마 포스트잇에서 팀원들이 합의한 베스트 구간을 골라 조립하면 우측에 최종 마스터 시안 흐름과 요청 명세서가 완성됩니다.</p>
+            <strong style="display:block;margin-bottom:4px;">이번 주 1팀 핵심 공지 (4주차 · 1차 A/B 테스트 & 12/31 중간발표)</strong>
+            ${noticeLines.map(line => `<div style="margin-bottom:2px;">${esc(line)}</div>`).join("")}
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <a class="btn" href="./bridge.html?variant=master&amp;utm_source=hub_test&amp;preview=1" target="_blank" rel="noopener">🚀 이 조합 그대로 GA4 중계 페이지 열기 ↗</a>
-            <button class="btn btn-primary" id="copyMasterSpecBtn">📋 본사 디자이너 요청 명세서 복사</button>
+        </div>
+        <button class="n-btn" id="editNoticeBtn" style="flex-shrink:0;">✏️ 공지 수정</button>
+      </div>
+
+      <details class="n-toggle">
+        <summary>🔗 자주 쓰는 공식 링크 9선 & 1팀 역할 분담 펼치기</summary>
+        <div class="n-toggle-body">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:12px;">
+            ${SEED.members.map(m => `
+              <div style="padding:8px 10px;border:1px solid var(--n-border);border-radius:6px;background:var(--n-sidebar);">
+                <strong style="color:${esc(m.color)};">${esc(m.id)}</strong>
+                <div style="font-size:12px;color:var(--n-muted);">${esc(m.role)}</div>
+              </div>
+            `).join("")}
           </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;">
+            ${SEED.quickLinks.map(l => `
+              <a href="${esc(l.url)}" target="_blank" rel="noopener" style="text-decoration:none;padding:9px 11px;border:1px solid var(--n-border);border-radius:7px;display:block;background:#fff;">
+                <div style="font-weight:700;font-size:13px;color:var(--n-blue);">${esc(l.title)} ↗</div>
+                <div style="font-size:11.8px;color:var(--n-muted);">${esc(l.note)}</div>
+              </a>
+            `).join("")}
+          </div>
+        </div>
+      </details>
+
+      <div class="n-h2">
+        <span>📊 누적 KPI 달성 현황 (노션 2~8주차 마스터 기준)</span>
+        <button class="n-btn" id="unlockKpiBtn">${ui.unlocked ? "✅ 표 안의 실측값·달성률 직접 수정 가능" : "✏️ KPI 수치 수정 (0129)"}</button>
+      </div>
+
+      <div class="kpi-visual-grid">
+        <div class="kpi-vcard">
+          <small>최종 구매 전환율 (목표 1.3배)</small>
+          <b>${esc(kCvr.current)}</b>
+          <div class="n-bar"><div class="n-bar-fill coral" style="width:${Math.min(100, Number(kCvr.progress) || 0)}%"></div></div>
+        </div>
+        <div class="kpi-vcard">
+          <small>리뷰·문의 분석 (목표 300건)</small>
+          <b>${esc(kRev.current)}</b>
+          <div class="n-bar"><div class="n-bar-fill done" style="width:${Math.min(100, Number(kRev.progress) || 100)}%"></div></div>
+        </div>
+        <div class="kpi-vcard">
+          <small>개선 소재 20건 (상세+3:4 썸네일)</small>
+          <b>${doneAssetCount} / 20건</b>
+          <div class="n-bar"><div class="n-bar-fill done" style="width:${Math.min(100, Math.round((doneAssetCount / 20) * 100))}%"></div></div>
+        </div>
+        <div class="kpi-vcard">
+          <small>A/B 테스트 (최종 5회 · 4주 1회)</small>
+          <b>${esc(kAb.current)}</b>
+          <div class="n-bar"><div class="n-bar-fill" style="width:${Math.min(100, Number(kAb.progress) || 20)}%"></div></div>
+        </div>
+        <div class="kpi-vcard">
+          <small>고객 설문 (4주 50 · 최종 100건)</small>
+          <b>${esc(kSurvey.current)}</b>
+          <div class="n-bar"><div class="n-bar-fill" style="width:${Math.min(100, Number(kSurvey.progress) || 25)}%"></div></div>
         </div>
       </div>
 
-      <div class="master-layout">
+      <div class="n-table-wrap">
+        <table class="n-table">
+          <thead>
+            <tr>
+              <th>구분</th>
+              <th>지표명</th>
+              <th>최종 목표</th>
+              <th>2주</th>
+              <th>3주</th>
+              <th style="background:#FFF8DB;color:#8A5A00;">4주 (~12/31) 📍</th>
+              <th>5주</th>
+              <th>6주</th>
+              <th>7주</th>
+              <th>8주</th>
+              <th style="min-width:125px;">현재 실측값</th>
+              <th style="width:82px;">달성률(%)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.kpis.map((k, idx) => `
+              <tr>
+                <td><span class="n-tag ${k.type === "기본" ? "blue" : "purple"}">${esc(k.type)}</span></td>
+                <td style="font-weight:700;white-space:nowrap;">${esc(k.name)}</td>
+                <td style="font-weight:600;">${esc(k.finalGoal)}</td>
+                <td style="color:var(--n-muted);">${esc(k.w2)}</td>
+                <td style="color:var(--n-muted);">${esc(k.w3)}</td>
+                <td class="wk-cur">${esc(k.w4)}</td>
+                <td>${esc(k.w5)}</td>
+                <td>${esc(k.w6)}</td>
+                <td>${esc(k.w7)}</td>
+                <td>${esc(k.w8)}</td>
+                <td>
+                  ${ui.unlocked
+                    ? `<input class="inp" data-kpi-cur="${idx}" value="${esc(k.current)}" style="padding:3px 6px;font-size:12px;font-weight:600;" />`
+                    : `<span style="font-weight:700;color:var(--n-blue);">${esc(k.current)}</span>`}
+                </td>
+                <td>
+                  ${ui.unlocked
+                    ? `<input class="inp" type="number" min="0" max="100" data-kpi-prog="${idx}" value="${Number(k.progress) || 0}" style="padding:3px 6px;font-size:12px;width:64px;" />`
+                    : `<span class="n-tag ${Number(k.progress) >= 100 ? "green" : "gray"}">${Number(k.progress) || 0}%</span>`}
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="n-h2">
+        <span>📅 1팀 공동 일정 · 할 일 달력 (${state.tasks.length}건)</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="n-btn n-btn-primary" id="addTaskBtn">+ 일정 추가</button>
+        </div>
+      </div>
+
+      <div class="cal-toolbar">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="n-btn" id="calPrevBtn">◀</button>
+          <strong style="font-size:15px;min-width:110px;text-align:center;">${ui.calYear}년 ${ui.calMonth}월</strong>
+          <button class="n-btn" id="calNextBtn">▶</button>
+          <button class="n-btn" id="calTodayBtn">오늘</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <select class="inp" id="calAssigneeSel" style="width:auto;padding:4px 8px;font-size:12.5px;">
+            ${["전체", "신정민", "이정훈", "김소영", "김은혜"].map(a => `<option value="${a}" ${ui.calAssignee === a ? "selected" : ""}>담당: ${a}</option>`).join("")}
+          </select>
+          <button class="n-btn ${ui.calMode === "calendar" ? "n-btn-primary" : ""}" id="calModeGrid">달력 보기</button>
+          <button class="n-btn ${ui.calMode === "list" ? "n-btn-primary" : ""}" id="calModeList">목록 보기</button>
+        </div>
+      </div>
+
+      ${ui.calMode === "calendar" ? renderCalendarCells() : renderCalendarList()}
+
+      <div class="n-h2">
+        <span>🗂️ 자료조사 · 회의록 아카이브 (${filteredDocs.length}건)</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input class="inp" id="docSearchInp" value="${esc(ui.docQuery)}" placeholder="자료 제목·키워드 검색" style="width:190px;padding:4px 8px;font-size:12.5px;" />
+          <button class="n-btn n-btn-primary" id="addDocBtn">+ 자료 추가</button>
+        </div>
+      </div>
+
+      <div class="n-db-tabs" id="docFilterTabs">
+        ${docTabs.map(t => `<button class="n-db-tab ${ui.docFilter === t ? "active" : ""}" data-doc-tab="${esc(t)}">${esc(t)}</button>`).join("")}
+      </div>
+
+      <div class="n-table-wrap">
+        <table class="n-table">
+          <thead>
+            <tr>
+              <th style="width:72px;">주차</th>
+              <th style="width:110px;">분류</th>
+              <th>자료 제목</th>
+              <th style="width:125px;">작성/공유</th>
+              <th>한 줄 요약</th>
+              <th style="width:92px;">날짜</th>
+              <th style="width:72px;text-align:center;">열기</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredDocs.map(d => {
+              const isCustom = String(d.id).startsWith("cdoc_");
+              return `
+                <tr>
+                  <td><span class="n-tag">${esc(d.week || "-")}</span></td>
+                  <td><span class="n-tag ${/PD|A\/B/.test(d.category || "") ? "red" : (/회의/.test(d.category || "") ? "yellow" : "blue")}">${esc(d.category || "팀 자료")}</span></td>
+                  <td style="font-weight:600;">
+                    <a href="${esc(d.link || SEED.notionUrl)}" target="_blank" rel="noopener" style="text-decoration:none;color:var(--n-text);">${esc(d.title)}</a>
+                    ${isCustom ? `<button class="n-btn" data-edit-doc="${esc(d.id)}" style="padding:1px 6px;font-size:11px;margin-left:6px;">수정</button>` : ""}
+                  </td>
+                  <td>${(d.authors || []).map(a => `<span class="n-tag">${esc(a)}</span>`).join(" ")}</td>
+                  <td style="color:var(--n-muted);font-size:12px;">${esc(d.summary || "")}</td>
+                  <td style="color:var(--n-muted);white-space:nowrap;">${esc(d.date || "")}</td>
+                  <td style="text-align:center;">
+                    <a class="n-btn" href="${esc(d.link || SEED.notionUrl)}" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.5px;">열기 ↗</a>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <details class="n-toggle" style="margin-top:22px;">
+        <summary>🕘 최근 팀원 수정 기록 (${state.logs.length}건)</summary>
+        <div class="n-toggle-body" style="max-height:190px;overflow:auto;font-size:12.3px;">
+          ${state.logs.slice(0, 20).map(l => `
+            <div style="padding:4px 0;border-bottom:1px solid var(--n-border);display:flex;gap:10px;">
+              <span style="color:var(--n-muted);white-space:nowrap;">${esc(l.time)}</span>
+              <strong style="white-space:nowrap;">${esc(l.actor)}</strong>
+              <span>${esc(l.msg)}</span>
+            </div>
+          `).join("")}
+        </div>
+      </details>
+    `;
+
+    // Bind Home Events
+    document.getElementById("editNoticeBtn").onclick = openEditNoticeModal;
+    document.getElementById("unlockKpiBtn").onclick = () => {
+      if (!ui.unlocked) requireUnlock(() => render());
+      else persistState(false);
+    };
+
+    root.querySelectorAll("[data-kpi-cur]").forEach(inp => {
+      inp.onchange = () => {
+        const idx = Number(inp.dataset.kpiCur);
+        state.kpis[idx].current = inp.value.trim();
+        addLog(`KPI 실측값 수정 (${state.kpis[idx].name} → ${state.kpis[idx].current})`);
+        persistState(true);
+        render();
+      };
+    });
+    root.querySelectorAll("[data-kpi-prog]").forEach(inp => {
+      inp.onchange = () => {
+        const idx = Number(inp.dataset.kpiProg);
+        state.kpis[idx].progress = Math.max(0, Math.min(100, Number(inp.value) || 0));
+        addLog(`KPI 달성률 수정 (${state.kpis[idx].name} → ${state.kpis[idx].progress}%)`);
+        persistState(true);
+        render();
+      };
+    });
+
+    document.getElementById("addTaskBtn").onclick = () => openTaskModal(null, todayStr);
+    document.getElementById("calPrevBtn").onclick = () => {
+      ui.calMonth--;
+      if (ui.calMonth < 1) { ui.calMonth = 12; ui.calYear--; }
+      render();
+    };
+    document.getElementById("calNextBtn").onclick = () => {
+      ui.calMonth++;
+      if (ui.calMonth > 12) { ui.calMonth = 1; ui.calYear++; }
+      render();
+    };
+    document.getElementById("calTodayBtn").onclick = () => {
+      ui.calYear = Number(todayStr.slice(0, 4)) || 2026;
+      ui.calMonth = Number(todayStr.slice(5, 7)) || 12;
+      render();
+    };
+    document.getElementById("calAssigneeSel").onchange = e => {
+      ui.calAssignee = e.target.value;
+      render();
+    };
+    document.getElementById("calModeGrid").onclick = () => { ui.calMode = "calendar"; render(); };
+    document.getElementById("calModeList").onclick = () => { ui.calMode = "list"; render(); };
+
+    root.querySelectorAll("[data-quick-add]").forEach(btn => {
+      btn.onclick = e => {
+        e.stopPropagation();
+        openTaskModal(null, btn.dataset.quickAdd);
+      };
+    });
+    root.querySelectorAll("[data-task-id]").forEach(el => {
+      el.onclick = e => {
+        e.preventDefault();
+        e.stopPropagation();
+        openTaskModal(el.dataset.taskId);
+      };
+    });
+    root.querySelectorAll("[data-toggle-task]").forEach(chk => {
+      chk.onchange = () => {
+        if (!ui.unlocked) {
+          chk.checked = !chk.checked;
+          requireUnlock(() => {});
+          return;
+        }
+        const t = state.tasks.find(x => x.id === chk.dataset.toggleTask);
+        if (!t) return;
+        t.done = chk.checked;
+        t.status = t.done ? "완료" : "할 일";
+        if (t.notionPageId) pushNotionAction({ action: "toggle_task", notionPageId: t.notionPageId, done: t.done });
+        addLog(`일정 ${t.done ? "완료" : "미완료"} 체크: ${t.title}`);
+        persistState(true);
+        render();
+      };
+    });
+
+    document.getElementById("addDocBtn").onclick = () => openAddDocModal(null);
+    const docInp = document.getElementById("docSearchInp");
+    docInp.oninput = e => {
+      ui.docQuery = e.target.value;
+      const pos = e.target.selectionStart;
+      render();
+      const nextInp = document.getElementById("docSearchInp");
+      if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(pos, pos); }
+    };
+    root.querySelectorAll("[data-doc-tab]").forEach(btn => {
+      btn.onclick = () => { ui.docFilter = btn.dataset.docTab; render(); };
+    });
+    root.querySelectorAll("[data-edit-doc]").forEach(btn => {
+      btn.onclick = () => openAddDocModal(btn.dataset.editDoc);
+    });
+  }
+
+  // =========================================================================
+  // TAB 2: A/B TEST & 1080x1440 THUMBNAILS & ASSETS 20
+  // =========================================================================
+  function buildUtmUrl(thumbId, variantOverride, source, isTeamTest) {
+    const thumb = SEED.thumbnails.find(t => t.id === thumbId);
+    const v = variantOverride || (thumb ? thumb.matchVariant : "a");
+    const base = `${SEED.abBaseUrl}/${v}`;
+    if (isTeamTest) {
+      return `${base}?utm_source=team_test&utm_medium=internal_qa&utm_campaign=${encodeURIComponent(ui.utmCampaign)}&utm_content=${encodeURIComponent(thumb ? thumb.utmContent : "direct_" + v)}&debug=1`;
+    }
+    const medium = source === "meta_ig" ? "paid_social_3x4" : "organic_share";
+    const content = thumb ? thumb.utmContent : `direct_variant_${v}`;
+    return `${base}?utm_source=${encodeURIComponent(source)}&utm_medium=${medium}&utm_campaign=${encodeURIComponent(ui.utmCampaign)}&utm_content=${encodeURIComponent(content)}`;
+  }
+
+  function openAddAssetModal(assetIdx) {
+    const isEdit = typeof assetIdx === "number" && state.assets20[assetIdx];
+    requireUnlock(() => {
+      const item = isEdit ? state.assets20[assetIdx] : {
+        no: state.assets20.length + 1,
+        cat: "상세 신규섹션",
+        title: "",
+        owner: ui.actor,
+        targetIssue: "",
+        done: true
+      };
+      openModal(`
+        <div style="width:min(500px, 86vw);">
+          <h3 style="margin:0 0 10px;">${isEdit ? `✅ 소재 #${item.no} 수정` : "➕ 개선 소재 항목 추가"}</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">구분</label>
+                <select class="inp" id="amCat">
+                  ${["상세 신규섹션", "광고 썸네일 (3:4)", "움짤·영상 소재"].map(c => `<option value="${c}" ${item.cat === c ? "selected" : ""}>${c}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">제작 담당</label>
+                <input class="inp" id="amOwner" value="${esc(item.owner)}" />
+              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">소재명 *</label>
+              <input class="inp" id="amTitle" value="${esc(item.title)}" placeholder="소재 제목 및 섹션 위치" />
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">해결한 고객 페인포인트 / 진단 근거</label>
+              <input class="inp" id="amIssue" value="${esc(item.targetIssue)}" placeholder="예: 70g 강도 의심 해소" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+            <button class="n-btn" onclick="window.closeHubModal()">취소</button>
+            <button class="n-btn n-btn-primary" id="amSaveBtn">저장</button>
+          </div>
+        </div>
+      `);
+      document.getElementById("amSaveBtn").onclick = async () => {
+        const title = document.getElementById("amTitle").value.trim();
+        if (!title) { showToast("소재명을 입력해 주세요"); return; }
+        const nextItem = {
+          ...item,
+          cat: document.getElementById("amCat").value,
+          owner: document.getElementById("amOwner").value.trim() || ui.actor,
+          title,
+          targetIssue: document.getElementById("amIssue").value.trim()
+        };
+        if (isEdit) {
+          state.assets20[assetIdx] = nextItem;
+          addLog(`개선 소재 #${item.no} 수정: ${title}`);
+        } else {
+          state.assets20.push(nextItem);
+          addLog(`개선 소재 추가 (#${nextItem.no}): ${title}`);
+        }
+        closeModal();
+        render();
+        await persistState(false);
+      };
+    });
+  }
+
+  function renderAbTab(root) {
+    const selectedThumbs = SEED.thumbnails.filter(t => t.selected);
+    const candidateThumbs = SEED.thumbnails.filter(t => !t.selected);
+    const liveUtmUrl = buildUtmUrl(ui.utmThumbId, ui.utmVariant, ui.utmSource, false);
+    const testUtmUrl = buildUtmUrl(ui.utmThumbId, ui.utmVariant, ui.utmSource, true);
+
+    const doneAssets = state.assets20.filter(a => a.done).length;
+    const filteredAssets = state.assets20.map((a, idx) => ({ ...a, _idx: idx })).filter(a => {
+      if (ui.assetFilter === "전체") return true;
+      if (ui.assetFilter === "상세 신규섹션") return (a.cat || "").includes("상세");
+      return (a.cat || "").includes("썸네일");
+    });
+
+    root.innerHTML = `
+      <div class="n-page-header">
+        <span class="n-page-icon">🧪</span>
+        <h1 class="n-page-title">4주차 A/B 테스트 · 개선 소재 20건</h1>
+        <p class="n-page-desc">
+          이번 1차 A/B 테스트의 핵심 목표는 <strong>[A안: 제품 장점(70g·1단계 자극) 강조]</strong>와 <strong>[B안: 80년 코지마 브랜드 신뢰 강조]</strong> 중 실제 구매 전환에 더 효과적인 승자 베이스를 검증하는 것입니다.
+        </p>
+      </div>
+
+      <div class="n-callout blue">
+        <span class="n-callout-ico">📊</span>
         <div>
-          ${SEED.masterSlots.map(slot => {
-            const selId = state.masterSelections[slot.slotId] || slot.selected;
+          <strong>공용 GA4(${esc(SEED.ga4Id)}) · GTM(${esc(SEED.gtmId)}) 실시간 계측 활성</strong><br/>
+          노션 4주차 누적 KPI 기준: <strong>접속 후 10초 이탈률 ≤55%</strong> · <strong>스크롤 도달률 ≥40%</strong> · <strong>구매 CTA 클릭률 ≥18%</strong> (상세 내 7개 구매 버튼 위치별 클릭 자동 분리 집계).<br/>
+          <span style="color:var(--n-coral);font-weight:600;">⚠️ 팀원이 직접 클릭·점검할 때는 고객 데이터 오염 방지를 위해 반드시 아래 ‘팀원 테스트용(?utm_source=team_test&debug=1)’ 링크로 열어주세요!</span>
+        </div>
+      </div>
+
+      <div class="n-h2">
+        <span>🚀 공식 배포 중계페이지 (A안 vs B안)</span>
+        <button class="n-btn" id="toggleIframeBtn">${ui.showAbPreview ? "🙈 화면 내 모바일 미리보기 닫기" : "📱 화면 내 모바일 미리보기 펼치기"}</button>
+      </div>
+
+      <div class="ab-pair-grid">
+        <div class="ab-variant-card v-a">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="n-tag red">A안 · 제품 장점 강조 (/a)</span>
+            <span style="font-size:12px;color:var(--n-muted);">매칭: 장점 1 썸네일</span>
+          </div>
+          <strong style="font-size:16px;">“70g 안에 담은 확실한 시원함” (강점 ver)</strong>
+          <div style="font-size:12.6px;color:var(--n-muted);">첫 화면에서 70g 초경량 무선 착용감 + 1단계만으로도 강한 EMS 반전 후기(★4.78)로 즉시 설득</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;">
+            <a class="n-btn n-btn-coral" href="${esc(SEED.abBaseUrl)}/a" target="_blank" rel="noopener">공식 A안 열기 ↗</a>
+            <a class="n-btn" href="${esc(SEED.abBaseUrl)}/a?utm_source=team_test&debug=1" target="_blank" rel="noopener">🛠️ 디버그 모드로 열기 ↗</a>
+            <button class="n-btn" onclick="window.copyText('${esc(SEED.abBaseUrl)}/a', 'A안 공식 URL 복사')">URL 복사</button>
+          </div>
+          ${ui.showAbPreview ? `<div class="ab-iframe-wrap"><iframe src="${esc(SEED.abBaseUrl)}/a?utm_source=team_test" loading="lazy" title="A안 모바일 미리보기"></iframe></div>` : ""}
+        </div>
+
+        <div class="ab-variant-card v-b">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="n-tag blue">B안 · 브랜드 신뢰 강조 (/b)</span>
+            <span style="font-size:12px;color:var(--n-muted);">매칭: 신뢰 2 썸네일</span>
+          </div>
+          <strong style="font-size:16px;">“80년 안마의자 명가 코지마가 만든 EMS” (신뢰 ver)</strong>
+          <div style="font-size:12.6px;color:var(--n-muted);">고객충성도 9년 연속 1위·80년 복정제형 코지마 기술력 헤리티지를 최상단에 배치해 10만 원대 가격 저항 해소</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;">
+            <a class="n-btn n-btn-primary" href="${esc(SEED.abBaseUrl)}/b" target="_blank" rel="noopener">공식 B안 열기 ↗</a>
+            <a class="n-btn" href="${esc(SEED.abBaseUrl)}/b?utm_source=team_test&debug=1" target="_blank" rel="noopener">🛠️ 디버그 모드로 열기 ↗</a>
+            <button class="n-btn" onclick="window.copyText('${esc(SEED.abBaseUrl)}/b', 'B안 공식 URL 복사')">URL 복사</button>
+          </div>
+          ${ui.showAbPreview ? `<div class="ab-iframe-wrap"><iframe src="${esc(SEED.abBaseUrl)}/b?utm_source=team_test" loading="lazy" title="B안 모바일 미리보기"></iframe></div>` : ""}
+        </div>
+      </div>
+
+      <div class="utm-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <strong style="font-size:15px;">🔗 오타 제로 · 광고/배포용 UTM 추적 링크 1초 생성기</strong>
+          <span style="font-size:12px;color:var(--n-muted);">썸네일을 고르면 매칭되는 도착 시안(/a 또는 /b)이 자동 선택됩니다</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+          <div>
+            <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">1. 유입 썸네일 소재 (utm_content)</label>
+            <select class="inp" id="utmThumbSel">
+              ${SEED.thumbnails.map(t => `<option value="${esc(t.id)}" ${ui.utmThumbId === t.id ? "selected" : ""}>${t.selected ? "⭐ " : ""}${esc(t.code)} — ${esc(t.title.slice(0, 18))}</option>`).join("")}
+              <option value="direct_none" ${ui.utmThumbId === "direct_none" ? "selected" : ""}>직접 배포 (썸네일 미지정)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">2. 도착 중계페이지</label>
+            <select class="inp" id="utmVariantSel">
+              <option value="a" ${ui.utmVariant === "a" ? "selected" : ""}>A안 (/a · 제품 장점 강조)</option>
+              <option value="b" ${ui.utmVariant === "b" ? "selected" : ""}>B안 (/b · 80년 코지마 신뢰 강조)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">3. 배포 채널 (utm_source)</label>
+            <select class="inp" id="utmSourceSel">
+              <option value="meta_ig" ${ui.utmSource === "meta_ig" ? "selected" : ""}>meta_ig (인스타·메타 광고)</option>
+              <option value="organic" ${ui.utmSource === "organic" ? "selected" : ""}>organic (오가닉·커뮤니티)</option>
+              <option value="kakao" ${ui.utmSource === "kakao" ? "selected" : ""}>kakao (카카오톡 공유)</option>
+              <option value="naver" ${ui.utmSource === "naver" ? "selected" : ""}>naver (네이버 블로그·카페)</option>
+            </select>
+          </div>
+        </div>
+        <div class="utm-url-preview">${esc(liveUtmUrl)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="n-btn n-btn-primary" id="copyLiveUtmBtn">📋 PM님 · 실제 광고 집행용 UTM 링크 복사</button>
+          <button class="n-btn" id="copyTestUtmBtn">🛠️ 팀원 테스트용 링크 복사 (team_test + 실시간 이벤트 오버레이)</button>
+        </div>
+      </div>
+
+      <div class="n-h2">
+        <span>🖼️ 인스타그램 3:4 (1080 × 1440px) 광고 썸네일 갤러리</span>
+        <a class="n-btn" href="https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1559-71" target="_blank" rel="noopener">🎨 피그마 썸네일 보드 원본 ↗</a>
+      </div>
+
+      <div class="thumb-winner-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
+          <strong style="font-size:15px;color:var(--n-coral);">⭐ 12/30 팀 투표 최종 선정안 (2종 · 1080×1440px 세로 3:4 규격 완료)</strong>
+          <span style="font-size:12px;color:var(--n-muted);">이미지를 클릭하면 원본 해상도로 크게 볼 수 있습니다</span>
+        </div>
+        <div class="thumb-grid-2">
+          ${selectedThumbs.map(t => {
+            const matchedUrl = buildUtmUrl(t.id, t.matchVariant, "meta_ig", false);
             return `
-              <div class="slot-card">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <strong style="font-size:14px;">${esc(slot.slotTitle)}</strong>
-                  <span class="tag gray">베스트 픽 선택</span>
+              <div class="thumb-card">
+                <img class="thumb-img-3x4" src="${esc(t.img)}" alt="${esc(t.title)}" onclick="window.zoomImage('${esc(t.img)}', '${esc(t.code)} — ${esc(t.title)}')" />
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <span class="n-tag ${t.matchVariant === "a" ? "red" : "blue"}">${esc(t.code)}</span>
+                  <span class="n-tag">${esc(t.matchLabel)}</span>
                 </div>
-                <p style="margin:4px 0 0;font-size:12px;color:var(--muted);">💡 ${esc(slot.teamNote)}</p>
-                <div class="slot-opts">
-                  ${slot.options.map(o => `
-                    <button class="slot-opt ${selId === o.id ? "active" : ""}" data-slot="${esc(slot.slotId)}" data-opt="${esc(o.id)}">
-                      ${selId === o.id ? "✓ " : ""}${esc(o.label)}
-                    </button>
-                  `).join("")}
+                <strong style="font-size:14.5px;">${esc(t.title)}</strong>
+                <div style="font-size:12px;color:var(--n-muted);">${esc(t.memo)}</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px;">
+                  <button class="n-btn n-btn-primary" onclick="window.copyText('${esc(matchedUrl)}', '${esc(t.code)} 매칭 광고 링크 복사')">📋 매칭 UTM 복사</button>
+                  <a class="n-btn" href="${esc(t.figmaNodeUrl)}" target="_blank" rel="noopener">피그마 ↗</a>
                 </div>
               </div>
             `;
           }).join("")}
         </div>
-
-        <div class="master-preview-sticky">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-            <strong>📱 조립된 마스터 페이지 연속 프리뷰 (${pickedList.length}구간)</strong>
-            <span class="tag green">실시간 조합</span>
-          </div>
-          <div class="master-stack">
-            ${pickedList.map(({ slot, opt }) => `
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin:8px 0 3px;">
-                <b>${esc(slot.slotTitle)} — <span style="color:var(--coral-dark);">${esc(opt.author)}</span></b>
-                <a href="${esc(opt.nodeUrl)}" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">피그마 노드 ↗</a>
-              </div>
-              <img src="${esc(opt.img)}" alt="${esc(opt.label)}" onclick="zoomImage('${esc(opt.img)}', '${esc(slot.slotTitle + " - " + opt.label)}')" />
-            `).join("")}
-          </div>
-        </div>
-      </div>
-    `;
-
-    root.querySelectorAll("[data-slot]").forEach(b => {
-      b.onclick = () => {
-        requireUnlock(() => {
-          state.masterSelections[b.dataset.slot] = b.dataset.opt;
-          addLog(`마스터 페이지 조합 변경: ${b.dataset.slot} → ${b.dataset.opt}`);
-          persistState(true);
-          renderMaster(root);
-        });
-      };
-    });
-
-    document.getElementById("copyMasterSpecBtn").onclick = () => {
-      const lines = [
-        "[복정제형 코지비트 마케팅 1팀 · 본사 시니어 디자이너 마스터 페이지 요청안]",
-        "피그마 원본 파일: https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho",
-        ""
-      ];
-      pickedList.forEach(({ slot, opt }, idx) => {
-        lines.push(`${idx + 1}. ${slot.slotTitle}`);
-        lines.push(`   - 채택 시안: ${opt.label} (${opt.author})`);
-        lines.push(`   - 피그마 위치: ${opt.nodeUrl}`);
-      });
-      navigator.clipboard.writeText(lines.join("\n")).then(() => {
-        showToast("📋 마스터 페이지 명세서가 클립보드에 복사되었습니다!");
-      });
-    };
-  }
-
-  /* 4. THUMBNAIL SIMULATOR & A/B FUNNEL */
-  function renderThumbs(root) {
-    const selected = SEED.thumbnails.find(t => t.id === ui.thumbSelectedId) || SEED.thumbnails[0];
-    const renderThumbBox = (t, sizePx) => {
-      const data = t.id === "custom_live" ? ui.customThumb : t;
-      if (!t.isCustomCard && t.id !== "custom_live") {
-        return `<div class="thumb-render" style="${sizePx ? `width:${sizePx}px;height:${sizePx}px;` : ""}"><img class="bg" src="${esc(data.bgImg)}" alt="${esc(data.headline)}" style="object-fit:contain;background:#fff;" /></div>`;
-      }
-      return `
-        <div class="thumb-render" style="${sizePx ? `width:${sizePx}px;height:${sizePx}px;` : ""}">
-          <img class="bg" src="${esc(data.bgImg)}" alt="${esc(data.headline)}" />
-          <span class="t-badge" style="${sizePx && sizePx < 160 ? "font-size:9px;padding:2px 6px;top:6px;left:6px;" : ""}">${esc(data.badgeText)}</span>
-          <div class="overlay" style="${sizePx && sizePx < 160 ? "padding:8px;" : ""}">
-            <h4 style="${sizePx && sizePx < 160 ? "font-size:11.5px;margin-bottom:2px;" : ""}">${esc(data.headline)}</h4>
-            <p style="${sizePx && sizePx < 160 ? "font-size:9px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;" : ""}">${esc(data.subcopy)}</p>
-          </div>
-        </div>
-      `;
-    };
-
-    const activeThumbObj = ui.thumbSelectedId === "custom_live"
-      ? { id: "custom_live", name: "✨ 직접 조합한 커스텀 썸네일", isCustomCard: true, ...ui.customThumb }
-      : selected;
-
-    root.innerHTML = `
-      <div class="sim-layout" style="margin-bottom:20px;">
-        <div class="card">
-          <h3 style="margin:0 0 10px;">1️⃣ 썸네일 시안 선택 또는 직접 조합</h3>
-          <div style="display:grid;gap:7px;margin-bottom:16px;">
-            ${SEED.thumbnails.map(t => `
-              <button class="slot-opt ${ui.thumbSelectedId === t.id ? "active" : ""}" data-thid="${esc(t.id)}" style="text-align:left;">
-                <div>${esc(t.name)}</div>
-                <div style="font-size:11px;font-weight:400;color:var(--muted);">${esc(t.target)} · ${esc(t.hookType)}</div>
-              </button>
-            `).join("")}
-            <button class="slot-opt ${ui.thumbSelectedId === "custom_live" ? "active" : ""}" data-thid="custom_live" style="text-align:left;">
-              ✨ 직접 카피·사진 바꿔서 테스트하기 (라이브 메이커)
-            </button>
-          </div>
-
-          <div style="padding-top:12px;border-top:1px solid var(--line);">
-            <strong style="font-size:12.5px;display:block;margin-bottom:8px;">✏️ 라이브 카피 · 사진 실험기</strong>
-            <div style="display:grid;gap:8px;">
-              <input class="inp" id="ctBadge" value="${esc(ui.customThumb.badgeText)}" placeholder="상단 뱃지 (예: ★ 4.78 리얼후기)" />
-              <input class="inp" id="ctHead" value="${esc(ui.customThumb.headline)}" placeholder="메인 후킹 카피" />
-              <input class="inp" id="ctSub" value="${esc(ui.customThumb.subcopy)}" placeholder="보조 설명 한 줄" />
-              <select class="inp" id="ctBg">
-                <option value="./attach_arm.jpg" ${ui.customThumb.bgImg.includes("attach_arm") ? "selected" : ""}>팔 부착 실사 (살몬 핑크)</option>
-                <option value="./attach_shoulder.jpg" ${ui.customThumb.bgImg.includes("attach_shoulder") ? "selected" : ""}>어깨 부착 실사 (직장인 타깃)</option>
-                <option value="./attach_calf.jpg" ${ui.customThumb.bgImg.includes("attach_calf") ? "selected" : ""}>종아리 부착 실사 (러너 타깃)</option>
-                <option value="./buy_colors.jpg" ${ui.customThumb.bgImg.includes("buy_colors") ? "selected" : ""}>핑크 + 그린 투톤 제품컷</option>
-                <option value="./pain_office.jpg" ${ui.customThumb.bgImg.includes("pain_office") ? "selected" : ""}>사무실 어깨 뻐근함 공감컷</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h3>2️⃣ 실제 고객 유입 화면 시뮬레이션</h3>
-            <div style="display:flex;gap:6px;">
-              <button class="btn btn-sm ${ui.thumbFeedMode === "naver" ? "btn-primary" : ""}" data-fmode="naver">🟢 네이버 쇼핑 검색창 (경쟁사 옆)</button>
-              <button class="btn btn-sm ${ui.thumbFeedMode === "insta" ? "btn-primary" : ""}" data-fmode="insta">📸 인스타그램 스폰서드 광고</button>
-            </div>
-          </div>
-
-          ${ui.thumbFeedMode === "naver" ? `
-            <div class="naver-feed">
-              <div class="naver-searchbar">
-                <span>🔍 저주파 마사지기</span>
-                <span style="color:#03C75A;">네이버쇼핑</span>
-              </div>
-              <div class="naver-item">
-                <div style="width:126px;height:126px;border-radius:10px;background:#F1F3F5;display:grid;place-items:center;color:#868E96;font-size:12px;font-weight:700;text-align:center;padding:8px;">[경쟁사 A]<br/>클럭 미니 마사지기S</div>
-                <div>
-                  <div style="font-size:11.5px;color:var(--muted);">클럭 공식스토어</div>
-                  <div style="font-weight:600;margin:2px 0;">클럭 미니 마사지기S 무선 저주파 패드</div>
-                  <div style="font-weight:800;font-size:15px;">59,000원</div>
-                  <div style="font-size:11.5px;color:#F59E0B;">★ 4.75 <span style="color:var(--muted);">· 리뷰 9,999+</span></div>
-                </div>
-              </div>
-
-              <div class="naver-item ours">
-                ${renderThumbBox(activeThumbObj, 126)}
-                <div>
-                  <span class="tag" style="margin-bottom:3px;">우리 시안 미리보기</span>
-                  <div style="font-size:11.5px;color:var(--muted);">코지마 공식 브랜드스토어</div>
-                  <div style="font-weight:700;margin:2px 0;">[코지마] 코지비트 스마트 터치 무선 EMS 저주파 마사지기</div>
-                  <div style="font-weight:800;font-size:15.5px;"><span style="color:var(--coral);">49%</span> 100,000원 <s style="font-size:11.5px;color:var(--muted);font-weight:400;">198,000원</s></div>
-                  <div style="font-size:11.5px;color:#F59E0B;">★ 4.78 <span style="color:var(--muted);">· 리뷰 261 · 오늘출고 무료배송</span></div>
-                </div>
-              </div>
-
-              <div class="naver-item" style="border-bottom:0;">
-                <div style="width:126px;height:126px;border-radius:10px;background:#F1F3F5;display:grid;place-items:center;color:#868E96;font-size:12px;font-weight:700;text-align:center;padding:8px;">[경쟁사 B]<br/>닥터웰 듀얼 저주파</div>
-                <div>
-                  <div style="font-size:11.5px;color:var(--muted);">닥터웰 헬스케어</div>
-                  <div style="font-weight:600;margin:2px 0;">닥터웰 유선/무선 저주파 마사지기 DR-470</div>
-                  <div style="font-weight:800;font-size:15px;">48,900원</div>
-                  <div style="font-size:11.5px;color:#F59E0B;">★ 4.68 <span style="color:var(--muted);">· 리뷰 1,420</span></div>
-                </div>
-              </div>
-            </div>
-          ` : `
-            <div class="insta-feed">
-              <div class="insta-head">
-                <div style="width:32px;height:32px;border-radius:50%;background:var(--coral);color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px;">CZ</div>
-                <div>
-                  <strong style="display:block;line-height:1.2;">cozyma_official</strong>
-                  <span style="font-size:11px;color:var(--muted);">Sponsored · 광고</span>
-                </div>
-              </div>
-              <div style="padding:0 12px;">
-                ${renderThumbBox(activeThumbObj, 0)}
-              </div>
-              <div class="insta-cta" style="margin-top:10px;">
-                <span>지금 15분 무료배송 혜택 보기</span>
-                <a href="./bridge.html?variant=master&amp;utm_source=instagram&amp;thumb=${esc(activeThumbObj.id)}&amp;preview=1" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:none;">더 알아보기 (중계페이지 이동) ›</a>
-              </div>
-              <div style="padding:12px 14px;font-size:12.5px;">
-                <b>cozyma_official</b> ${esc(activeThumbObj.headline)} — ${esc(activeThumbObj.subcopy)} #코지마 #코지비트 #무선저주파마사지기
-              </div>
-            </div>
-          `}
-        </div>
       </div>
 
-      <div class="card" style="margin-bottom:20px;border-color:#BFDBFE;background:#F8FAFC;">
-        <div class="card-head">
-          <div>
-            <h2>📡 GA4 (<code>G-M5NJC0P4W8</code>) · GTM (<code>GTM-MKG49CLL</code>) 실시간 퍼널 실측 보드</h2>
-            <span style="font-size:12px;color:var(--muted);">피그마 원본 100% 그대로 뜨는 중계페이지에서 발생하는 유입 · 10초 체류 · 구간 스크롤 · CTA 클릭을 GA4와 이 대시보드에 동시에 실시간 집계합니다.</span>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <a class="btn btn-sm btn-primary" href="./bridge.html?variant=master&amp;utm_source=insta_ad&amp;preview=1" target="_blank" rel="noopener">🚀 마스터 중계페이지 열기 ↗</a>
-            <a class="btn btn-sm" href="./bridge.html?variant=v3_joint&amp;utm_source=naver_ad&amp;preview=1" target="_blank" rel="noopener">🚀 공동 V3 중계 열기 ↗</a>
-            <a class="btn btn-sm" href="./bridge.html?variant=eunhye_a04&amp;utm_source=insta_ad&amp;preview=1" target="_blank" rel="noopener">🚀 은혜안 중계 열기 ↗</a>
-            <button class="btn btn-sm" id="refreshFunnelBtn">🔄 실시간 새로고침</button>
-            <button class="btn btn-sm" id="openGa4ApiModalBtn">🔑 GA4 Data API 연결</button>
+      <details class="n-toggle" open>
+        <summary>🗂️ 나머지 후보 썸네일 아카이브 (4종 · 모두 1080×1440px 리사이즈 완료 — 3차 썸네일 A/B 활용 가능)</summary>
+        <div class="n-toggle-body">
+          <div class="thumb-grid-4">
+            ${candidateThumbs.map(t => {
+              const matchedUrl = buildUtmUrl(t.id, t.matchVariant, "meta_ig", false);
+              return `
+                <div class="thumb-card">
+                  <img class="thumb-img-3x4" src="${esc(t.img)}" alt="${esc(t.title)}" onclick="window.zoomImage('${esc(t.img)}', '${esc(t.code)} — ${esc(t.title)}')" />
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                    <span class="n-tag">${esc(t.code)}</span>
+                    <span style="font-size:11px;color:var(--n-muted);">${esc(t.author)}</span>
+                  </div>
+                  <strong style="font-size:13px;">${esc(t.title)}</strong>
+                  <div style="font-size:11.5px;color:var(--n-muted);">${esc(t.memo)}</div>
+                  <div style="display:flex;gap:4px;margin-top:auto;padding-top:4px;">
+                    <button class="n-btn" style="font-size:11.5px;padding:4px 7px;" onclick="window.copyText('${esc(matchedUrl)}', '${esc(t.code)} UTM 복사')">UTM 복사</button>
+                    <a class="n-btn" style="font-size:11.5px;padding:4px 7px;" href="${esc(t.figmaNodeUrl)}" target="_blank" rel="noopener">피그마 ↗</a>
+                  </div>
+                </div>
+              `;
+            }).join("")}
           </div>
         </div>
-        <div id="liveFunnelBox" style="min-height:80px;">실시간 이벤트 데이터를 불러오는 중...</div>
+      </details>
+
+      <div class="n-h2">
+        <span>📈 A/B 테스트 1~5차 실행 & GA4 결과 기록표 (노션 최종 목표 5회)</span>
+        <button class="n-btn" id="unlockAbTableBtn">${ui.unlocked ? "✅ 표 수치 직접 입력 가능" : "✏️ 결과 기록하기 (0129)"}</button>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2>🧪 1팀 A/B 테스트 5회 설계 &amp; GA4 실측 성적표</h2>
-          <span style="font-size:12px;color:var(--muted);">편집 잠금 해제 후 GA4 실측치(10초 체류 · 스크롤 · CTA 클릭률)를 바로 입력·저장할 수 있습니다</span>
-        </div>
-        <table class="data-table">
+      <div class="n-table-wrap">
+        <table class="n-table">
           <thead>
-            <tr><th>회차</th><th>테스트 가설 · 비교 변수</th><th>유입 매체 → 랜딩</th><th>10초 체류율</th><th>스크롤 50%+</th><th>구매 CTA 클릭률</th><th>비고</th></tr>
+            <tr>
+              <th style="width:125px;">회차</th>
+              <th>실험 변수 (A vs B 가설)</th>
+              <th style="width:185px;">유입 매칭 경로</th>
+              <th style="width:110px;">10초 이탈률</th>
+              <th style="width:110px;">스크롤 도달률</th>
+              <th style="width:110px;">구매 CTA 클릭률</th>
+              <th>결과 메모 / 승자 결론</th>
+            </tr>
           </thead>
           <tbody>
-            ${state.abTests.map((ab, idx) => `
+            ${state.abTests.map((row, idx) => `
               <tr>
-                <td><b>${esc(ab.round)}</b></td>
-                <td><input class="inp ab-inp" data-idx="${idx}" data-key="variable" value="${esc(ab.variable)}" ${ui.unlocked ? "" : "readonly"} /></td>
-                <td><input class="inp ab-inp" data-idx="${idx}" data-key="channel" value="${esc(ab.channel)}" ${ui.unlocked ? "" : "readonly"} style="min-width:130px;" /></td>
-                <td><input class="inp ab-inp" data-idx="${idx}" data-key="stay10s" value="${esc(ab.stay10s)}" ${ui.unlocked ? "" : "readonly"} style="width:76px;text-align:center;" /></td>
-                <td><input class="inp ab-inp" data-idx="${idx}" data-key="scrollDepth" value="${esc(ab.scrollDepth)}" ${ui.unlocked ? "" : "readonly"} style="width:76px;text-align:center;" /></td>
-                <td><input class="inp ab-inp" data-idx="${idx}" data-key="ctaRate" value="${esc(ab.ctaRate)}" ${ui.unlocked ? "" : "readonly"} style="width:76px;text-align:center;" /></td>
-                <td><input class="inp ab-inp" data-idx="${idx}" data-key="memo" value="${esc(ab.memo)}" ${ui.unlocked ? "" : "readonly"} /></td>
+                <td style="font-weight:700;">${esc(row.round)}</td>
+                <td>${ui.unlocked ? `<input class="inp" data-ab-field="variable" data-ab-idx="${idx}" value="${esc(row.variable)}" />` : esc(row.variable)}</td>
+                <td style="font-size:12px;">${ui.unlocked ? `<input class="inp" data-ab-field="channel" data-ab-idx="${idx}" value="${esc(row.channel)}" />` : esc(row.channel)}</td>
+                <td>${ui.unlocked ? `<input class="inp" data-ab-field="bounce10s" data-ab-idx="${idx}" value="${esc(row.bounce10s)}" />` : `<span class="n-tag yellow">${esc(row.bounce10s)}</span>`}</td>
+                <td>${ui.unlocked ? `<input class="inp" data-ab-field="scroll40" data-ab-idx="${idx}" value="${esc(row.scroll40)}" />` : `<span class="n-tag blue">${esc(row.scroll40)}</span>`}</td>
+                <td>${ui.unlocked ? `<input class="inp" data-ab-field="ctaRate" data-ab-idx="${idx}" value="${esc(row.ctaRate)}" />` : `<span class="n-tag green">${esc(row.ctaRate)}</span>`}</td>
+                <td style="color:var(--n-muted);">${ui.unlocked ? `<input class="inp" data-ab-field="memo" data-ab-idx="${idx}" value="${esc(row.memo)}" />` : esc(row.memo)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="n-h2">
+        <span>✅ 개선 소재 20건 달성 체크리스트 (현재 완료 ${doneAssets} / ${state.assets20.length}건)</span>
+        <button class="n-btn n-btn-primary" id="addAssetBtn">+ 소재 항목 추가</button>
+      </div>
+
+      <div class="n-db-tabs">
+        ${["전체", "상세 신규섹션", "광고 썸네일 (3:4)"].map(f => `
+          <button class="n-db-tab ${ui.assetFilter === f ? "active" : ""}" data-asset-tab="${esc(f)}">${esc(f)}</button>
+        `).join("")}
+      </div>
+
+      <div class="n-table-wrap">
+        <table class="n-table">
+          <thead>
+            <tr>
+              <th style="width:48px;text-align:center;">완료</th>
+              <th style="width:48px;">No</th>
+              <th style="width:130px;">분류</th>
+              <th>제작 소재명 (섹션 / 썸네일 규격)</th>
+              <th style="width:115px;">담당</th>
+              <th>해결한 진단 문제 / 고객 페인포인트</th>
+              <th style="width:60px;text-align:center;">관리</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredAssets.map(a => `
+              <tr>
+                <td style="text-align:center;">
+                  <input type="checkbox" data-toggle-asset="${a._idx}" ${a.done ? "checked" : ""} />
+                </td>
+                <td style="font-weight:700;">#${a.no}</td>
+                <td><span class="n-tag ${(a.cat || "").includes("썸네일") ? "red" : "blue"}">${esc(a.cat)}</span></td>
+                <td style="font-weight:600;text-decoration:${a.done ? "none" : "none"};">${esc(a.title)}</td>
+                <td><span class="n-tag">${esc(a.owner)}</span></td>
+                <td style="color:var(--n-muted);font-size:12px;">${esc(a.targetIssue)}</td>
+                <td style="text-align:center;">
+                  <button class="n-btn" data-edit-asset="${a._idx}" style="padding:2px 7px;font-size:11px;">수정</button>
+                </td>
               </tr>
             `).join("")}
           </tbody>
@@ -727,537 +1536,400 @@
       </div>
     `;
 
-    root.querySelectorAll("[data-thid]").forEach(b => {
-      b.onclick = () => {
-        ui.thumbSelectedId = b.dataset.thid;
-        const found = SEED.thumbnails.find(x => x.id === ui.thumbSelectedId);
-        if (found && found.isCustomCard) {
-          ui.customThumb = { badgeText: found.badgeText, headline: found.headline, subcopy: found.subcopy, bgImg: found.bgImg };
-        }
-        renderThumbs(root);
-      };
-    });
-    root.querySelectorAll("[data-fmode]").forEach(b => {
-      b.onclick = () => { ui.thumbFeedMode = b.dataset.fmode; renderThumbs(root); };
-    });
-
-    const syncLive = () => {
-      ui.thumbSelectedId = "custom_live";
-      ui.customThumb.badgeText = document.getElementById("ctBadge").value;
-      ui.customThumb.headline = document.getElementById("ctHead").value;
-      ui.customThumb.subcopy = document.getElementById("ctSub").value;
-      ui.customThumb.bgImg = document.getElementById("ctBg").value;
-      renderThumbs(root);
+    // Bind AB Tab Events
+    document.getElementById("toggleIframeBtn").onclick = () => {
+      ui.showAbPreview = !ui.showAbPreview;
+      render();
     };
-    ["ctBadge", "ctHead", "ctSub", "ctBg"].forEach(id => {
-      document.getElementById(id).onchange = syncLive;
-    });
+    document.getElementById("utmThumbSel").onchange = e => {
+      ui.utmThumbId = e.target.value;
+      const found = SEED.thumbnails.find(t => t.id === ui.utmThumbId);
+      if (found) ui.utmVariant = found.matchVariant;
+      render();
+    };
+    document.getElementById("utmVariantSel").onchange = e => {
+      ui.utmVariant = e.target.value;
+      render();
+    };
+    document.getElementById("utmSourceSel").onchange = e => {
+      ui.utmSource = e.target.value;
+      render();
+    };
+    document.getElementById("copyLiveUtmBtn").onclick = () => {
+      window.copyText(liveUtmUrl, "실제 광고·배포용 UTM 링크 복사");
+    };
+    document.getElementById("copyTestUtmBtn").onclick = () => {
+      window.copyText(testUtmUrl, "팀원 테스트용(GA4 분리) 링크 복사");
+    };
 
-    root.querySelectorAll(".ab-inp").forEach(inp => {
-      inp.onclick = () => { if (!ui.unlocked) requireUnlock(() => renderThumbs(root)); };
+    document.getElementById("unlockAbTableBtn").onclick = () => {
+      if (!ui.unlocked) requireUnlock(() => render());
+      else persistState(false);
+    };
+
+    root.querySelectorAll("[data-ab-field]").forEach(inp => {
       inp.onchange = () => {
-        const idx = Number(inp.dataset.idx);
-        const key = inp.dataset.key;
-        state.abTests[idx][key] = inp.value;
-        addLog(`A/B 테스트 ${state.abTests[idx].round} ${key} 업데이트`);
+        const idx = Number(inp.dataset.abIdx);
+        const field = inp.dataset.abField;
+        state.abTests[idx][field] = inp.value;
+        addLog(`A/B 테스트 ${state.abTests[idx].round} 기록 업데이트`);
         persistState(true);
       };
     });
 
-    async function loadLiveFunnel() {
-      const box = document.getElementById("liveFunnelBox");
-      if (!box) return;
-      try {
-        const [evRes, gaRes] = await Promise.all([
-          fetch("/api/events", { cache: "no-store" }),
-          fetch("/api/ga4", { cache: "no-store" }).catch(() => null)
-        ]);
-        const evData = await evRes.json();
-        const gaData = gaRes && gaRes.ok ? await gaRes.json() : { configured: false };
-        const summary = evData.summary || [];
-
-        let gaBanner = "";
-        if (gaData.configured && gaData.ok) {
-          gaBanner = `<div style="margin-bottom:10px;padding:9px 12px;background:var(--green-soft);color:#166534;border-radius:9px;font-size:12.3px;">
-            ✅ <b>구글 GA4 공식 Data API 연결됨 (Property: ${esc(gaData.propertyId)})</b> — 최근 7일 GA4 서버 집계: ${(gaData.rows || []).map(r => `${esc(r.eventName)} ${r.eventCount}회`).join(" · ") || "집계 대기 중"}
-          </div>`;
-        } else if (gaData.configured && !gaData.ok) {
-          gaBanner = `<div style="margin-bottom:10px;padding:9px 12px;background:var(--amber-soft);color:#92400E;border-radius:9px;font-size:12.3px;">
-            ⚠️ GA4 Data API 오류 (${esc(gaData.propertyId)}): ${esc(gaData.error)}
-          </div>`;
-        }
-
-        if (summary.length === 0) {
-          box.innerHTML = gaBanner + `
-            <div style="padding:18px;background:#fff;border:1px dashed #CBD5E1;border-radius:10px;text-align:center;color:var(--muted);">
-              아직 기록된 중계페이지 방문 이벤트가 없습니다. 우측 상단 <b>[🚀 마스터 중계페이지 열기 ↗]</b> 버튼을 눌러 스크롤·CTA 클릭을 테스트한 뒤 <b>[🔄 실시간 새로고침]</b>을 눌러보세요!
-            </div>`;
+    document.getElementById("addAssetBtn").onclick = () => openAddAssetModal(null);
+    root.querySelectorAll("[data-asset-tab]").forEach(btn => {
+      btn.onclick = () => { ui.assetFilter = btn.dataset.assetTab; render(); };
+    });
+    root.querySelectorAll("[data-toggle-asset]").forEach(chk => {
+      chk.onchange = () => {
+        if (!ui.unlocked) {
+          chk.checked = !chk.checked;
+          requireUnlock(() => {});
           return;
         }
-
-        box.innerHTML = gaBanner + `
-          <div style="background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:12px;">
-            <table class="data-table">
-              <thead>
-                <tr><th>중계 시안 (variant)</th><th>총 유입 세션</th><th>10초 이상 체류</th><th>10초 이탈률</th><th>구매 CTA 클릭자 (클릭률)</th><th>총 CTA 클릭 수</th><th>구간별 스크롤 도달률</th></tr>
-              </thead>
-              <tbody>
-                ${summary.map(s => `
-                  <tr>
-                    <td><span class="tag">${esc(s.variant)}</span></td>
-                    <td><b>${s.visitors}명</b></td>
-                    <td>${s.engaged10s}명 (${s.stay10sRate}%)</td>
-                    <td>${s.bounce10sRate}%</td>
-                    <td><b style="color:var(--coral-dark);">${s.ctaUniqueUsers}명 (${s.ctaRate}%)</b></td>
-                    <td>${s.ctaClicks}회 <span style="font-size:11px;color:var(--muted);">(${Object.entries(s.ctas || {}).map(([k, v]) => `${k}:${v}`).join(", ")})</span></td>
-                    <td style="min-width:240px;">
-                      ${(s.sections || []).map(sec => `
-                        <div style="display:flex;align-items:center;gap:6px;font-size:11.2px;margin-bottom:3px;">
-                          <span style="width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(sec.name)}">${esc(sec.name)}</span>
-                          <div class="progress-track" style="flex:1;height:6px;"><div class="progress-fill" style="width:${sec.rate}%;background:#2563EB;"></div></div>
-                          <b>${sec.rate}%</b>
-                        </div>
-                      `).join("")}
-                    </td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.8px;color:var(--muted);">
-            <span>총 누적 이벤트: <b>${evData.totalEvents}건</b> · 최근 발화: ${(evData.recent || []).slice(0, 4).map(e => `${e.event}(${e.section_id || e.cta_id || e.variant})`).join(" → ")}</span>
-            <button class="btn btn-sm" id="resetEventsBtn">테스트 기록 초기화</button>
-          </div>
-        `;
-        const resetBtn = document.getElementById("resetEventsBtn");
-        if (resetBtn) {
-          resetBtn.onclick = () => requireUnlock(async () => {
-            await fetch("/api/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reset" }) });
-            showToast("🧹 중계페이지 테스트 이벤트 기록을 초기화했습니다");
-            loadLiveFunnel();
-          });
-        }
-      } catch (e) {
-        box.innerHTML = `<p style="color:var(--red);">이벤트 조회 실패: ${esc(e.message)}</p>`;
-      }
-    }
-
-    document.getElementById("refreshFunnelBtn").onclick = loadLiveFunnel;
-    document.getElementById("openGa4ApiModalBtn").onclick = () => {
-      openModal(`
-        <h3 style="margin:0 0 6px;">🔑 Google Analytics 4 공식 Data API 연결 (선택)</h3>
-        <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);">
-          이미 모든 중계페이지는 GA4(<code>G-M5NJC0P4W8</code>)로 실시간 전송 중이며, 자체 실시간 보드는 키 없이도 즉시 작동합니다.<br/>
-          구글 GA4 서버의 공식 7일 리포트 수치까지 직접 불러오려면 아래 2가지를 입력해 주세요. (GA4 관리 → 속성 액세스 관리에 서비스 계정 이메일을 ‘뷰어’로 초대 필수)
-        </p>
-        <div style="display:grid;gap:10px;min-width:420px;">
-          <input class="inp" id="gaPropInp" placeholder="GA4 속성 ID 숫자만 (예: 472819301 — GA4 관리 > 속성 세부정보)" />
-          <textarea class="inp" id="gaJsonInp" rows="6" placeholder='Google Cloud 서비스 계정 JSON 키 원문 전체 붙여넣기 ({"type":"service_account", ...})'></textarea>
-          <div style="display:flex;justify-content:flex-end;gap:8px;">
-            <button class="btn" onclick="document.getElementById('modalBackdrop').classList.remove('open')">닫기</button>
-            <button class="btn btn-primary" id="saveGa4CfgBtn">연결 및 조회 테스트</button>
-          </div>
-        </div>
-      `);
-      document.getElementById("saveGa4CfgBtn").onclick = async () => {
-        const propertyId = document.getElementById("gaPropInp").value.trim();
-        const serviceAccountJson = document.getElementById("gaJsonInp").value.trim();
-        const r = await fetch("/api/ga4", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ propertyId, serviceAccountJson })
-        });
-        const j = await r.json();
-        if (!r.ok || !j.ok) return showToast("❌ " + (j.error || "설정 오류"));
-        closeModal();
-        showToast("✅ GA4 Data API 키가 저장되었습니다!");
-        loadLiveFunnel();
+        const idx = Number(chk.dataset.toggleAsset);
+        state.assets20[idx].done = chk.checked;
+        addLog(`개선 소재 #${state.assets20[idx].no} 완료 상태 변경`);
+        persistState(true);
+        render();
       };
-    };
-
-    loadLiveFunnel();
+    });
+    root.querySelectorAll("[data-edit-asset]").forEach(btn => {
+      btn.onclick = () => openAddAssetModal(Number(btn.dataset.editAsset));
+    });
   }
 
-  /* 5. REVIEWS 261 & DIAGNOSIS 30 */
-  function renderReviews(root) {
-    const allTags = ["전체", "강도·시원함", "워치·디자인", "러닝·운동회복", "직장인·어깨", "부모님·선물", "가벼움·무선편의", "겔패드·접착", "아쉬움·불만VOC"];
-    const q = ui.revQuery.trim().toLowerCase();
-    const list = reviewsData.filter(r => {
-      if (ui.revTag !== "전체" && !(r.tags || []).includes(ui.revTag)) return false;
-      if (ui.revPhotoOnly && !r.hasPhoto) return false;
-      if (q && !r.text.toLowerCase().includes(q) && !r.author.toLowerCase().includes(q)) return false;
-      return true;
+  // =========================================================================
+  // TAB 3: REVIEWS 261 + EMS COMPLIANCE CHECKER + DIAGNOSIS SUMMARY
+  // =========================================================================
+  function maskBrandForQuote(txt) {
+    return String(txt || "")
+      .replace(/애플\s*워치/gi, "○○워치")
+      .replace(/애플/g, "○○")
+      .replace(/갤럭시\s*워치/gi, "○○워치")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function analyzeCompliance(text) {
+    let html = esc(text);
+    const hits = [];
+    SEED.complianceRules.forEach(rule => {
+      const re = new RegExp(rule.pattern, "gi");
+      const matches = text.match(re);
+      if (matches && matches.length) {
+        hits.push({ ...rule, matched: Array.from(new Set(matches)).join(", ") });
+        html = html.replace(re, m => `<span class="${rule.level === "danger" ? "hl-danger" : "hl-warn"}">${m}</span>`);
+      }
     });
+    return { html: html.replace(/\n/g, "<br/>"), hits };
+  }
 
-    const avgRating = reviewsData.length
-      ? (reviewsData.reduce((s, r) => s + r.rating, 0) / reviewsData.length).toFixed(2)
-      : "4.78";
+  function renderToolsTab(root) {
+    const revTags = ["전체", "강도·시원함", "휴대·무선·가벼움", "디자인·워치UI", "겔패드·접착", "선물·부모님", "러너·운동전후", "사무실·일상", "아쉬움·불만VOC"];
 
-    root.innerHTML = `
-      <div class="filter-bar" style="margin-bottom:16px;">
-        <button class="btn ${ui.revTab === "reviews" ? "btn-primary" : ""}" id="tabRevBtn">💬 실구매 리뷰 원본 검색기 (${reviewsData.length}건 · 평균 ★${avgRating})</button>
-        <button class="btn ${ui.revTab === "diag" ? "btn-primary" : ""}" id="tabDiagBtn">🔍 핵심 부족점 진단 &amp; 반품 VOC 대응표 (${state.diagnoses.length}개 핵심축)</button>
-      </div>
+    let bodyHtml = "";
+    if (ui.toolSubTab === "reviews") {
+      const q = ui.revQuery.trim().toLowerCase();
+      const matched = reviewsData.filter(r => {
+        if (ui.revPhotoOnly && !r.hasPhoto) return false;
+        if (ui.revTag !== "전체" && !(r.tags || []).includes(ui.revTag)) return false;
+        if (q && !(`${r.text} ${r.author} ${(r.tags || []).join(" ")}`.toLowerCase().includes(q))) return false;
+        return true;
+      });
 
-      ${ui.revTab === "reviews" ? `
-        <div class="card" style="margin-bottom:16px;">
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-            <input class="inp" id="revSearchInp" placeholder="키워드 검색 (예: 워치, 1단계, 선물, 사무실, 종아리, 패드, 부모님...)" value="${esc(ui.revQuery)}" style="max-width:440px;" />
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;">
-              <input type="checkbox" id="revPhotoChk" ${ui.revPhotoOnly ? "checked" : ""} /> 포토/영상 리뷰만 보기
+      bodyHtml = `
+        <div class="n-card">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+            <input class="inp" id="revSearchInp" value="${esc(ui.revQuery)}" placeholder="리뷰 원문 검색 (예: 워치, 1단계, 사무실, 종아리, 부모님, 겔패드)" style="max-width:420px;" />
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:12.8px;cursor:pointer;">
+              <input type="checkbox" id="revPhotoChk" ${ui.revPhotoOnly ? "checked" : ""} /> 포토 리뷰만 보기
             </label>
-            <span style="margin-left:auto;font-weight:700;color:var(--coral-dark);">검색 결과: ${list.length}건</span>
+            <span style="margin-left:auto;font-size:12.5px;color:var(--n-muted);">검색 결과 <strong>${matched.length}</strong> / ${reviewsData.length}건 (평균 ★4.78)</span>
           </div>
-          <div class="filter-bar" style="margin:0;">
-            ${allTags.map(tag => {
-              const cnt = tag === "전체" ? reviewsData.length : reviewsData.filter(r => (r.tags || []).includes(tag)).length;
-              return `<button class="chip ${ui.revTag === tag ? "active" : ""}" data-rtag="${esc(tag)}">${esc(tag)} (${cnt})</button>`;
-            }).join("")}
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${revTags.map(tag => `
+              <button class="n-btn ${ui.revTag === tag ? "n-btn-primary" : ""}" data-rev-tag="${esc(tag)}" style="padding:3px 9px;font-size:12px;">${esc(tag)}</button>
+            `).join("")}
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">
-          ${list.slice(0, 60).map(r => `
-            <div class="card" style="padding:14px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <div>
-                  <span style="color:#F59E0B;font-weight:800;">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)} ${r.rating}</span>
-                  <span style="font-size:12px;color:var(--muted);margin-left:6px;">#${r.no} · ${esc(r.author)} · ${esc(r.date)}</span>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;">
+          ${matched.slice(0, 60).map(r => {
+            const maskedQuote = `"${maskBrandForQuote(r.text)}" — ${r.author} (${r.date})`;
+            return `
+              <div class="n-card" style="margin-bottom:0;display:flex;flex-direction:column;gap:7px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--n-muted);">
+                  <span><strong style="color:#E6A100;">★ ${r.rating}</strong> · #${r.no} · ${esc(r.author)}</span>
+                  <span>${esc(r.date)} ${r.hasPhoto ? "📷" : ""}</span>
                 </div>
-                <button class="btn btn-sm" data-copyrev="${esc(r.no)}">카피 인용 복사</button>
+                <div style="font-size:13px;line-height:1.55;white-space:pre-line;">${esc(r.text)}</div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:auto;padding-top:6px;">
+                  <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                    ${(r.tags || []).map(t => `<span class="n-tag">${esc(t)}</span>`).join("")}
+                  </div>
+                  <button class="n-btn" data-copy-quote="${esc(maskedQuote)}" style="padding:3px 8px;font-size:11.5px;flex-shrink:0;">📋 마스킹 인용 복사</button>
+                </div>
               </div>
-              <p style="margin:0 0 8px;font-size:13.2px;white-space:pre-line;">${esc(r.text.replace(/애플/g, "○○"))}</p>
-              <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                ${(r.tags || []).map(t => `<span class="tag gray">${esc(t)}</span>`).join("")}
-                ${r.hasPhoto ? `<span class="tag blue">📷 포토</span>` : ""}
-              </div>
-            </div>
-          `).join("")}
+            `;
+          }).join("")}
         </div>
-        ${list.length > 60 ? `<p style="text-align:center;color:var(--muted);margin-top:14px;">상위 60건을 표시 중입니다. 검색어나 태그로 더 좁혀보세요! (전체 ${list.length}건 일치)</p>` : ""}
-      ` : `
-        <div class="card">
-          <div class="card-head">
-            <h2>🔍 상세페이지 핵심 부족점 진단 &amp; 시안 반영 현황</h2>
-            <a class="btn btn-sm" href="https://cozybeat-1team.vercel.app/#sianlog" target="_blank" rel="noopener">정훈님 전체 30건 원문 보기 ↗</a>
+        ${matched.length > 60 ? `<p style="text-align:center;color:var(--n-muted);font-size:12.5px;margin-top:14px;">상위 60건을 표시 중입니다. 검색어나 태그로 더 좁혀보세요.</p>` : ""}
+      `;
+    } else if (ui.toolSubTab === "compliance") {
+      const res = analyzeCompliance(ui.complianceInput);
+      const dangerCnt = res.hits.filter(h => h.level === "danger").length;
+      const warnCnt = res.hits.filter(h => h.level === "warn").length;
+
+      bodyHtml = `
+        <div class="n-callout ${dangerCnt > 0 ? "red" : (warnCnt > 0 ? "yellow" : "green")}">
+          <span class="n-callout-ico">${dangerCnt > 0 ? "🚨" : (warnCnt > 0 ? "⚠️" : "✅")}</span>
+          <div>
+            <strong>심의 검수 결과: 절대 금지(의료기기 오인) ${dangerCnt}건 · 브랜드 표기 주의 ${warnCnt}건</strong><br/>
+            코지비트는 의료기기가 아닌 <strong>일반 공산품(무선 저주파 마사지기)</strong>이므로 ‘통증 완화·치료·물리치료·붓기 제거’ 및 ‘무소음·70년’ 표기를 넣기 전 반드시 아래에 붙여넣어 확인하세요.
           </div>
-          <table class="data-table">
-            <thead><tr><th>영역</th><th>기존 상세페이지 병목 · 문제점</th><th>1팀 시안 해결 액션</th><th>담당</th><th>상태</th></tr></thead>
+        </div>
+
+        <div class="grid-2">
+          <div class="n-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong>1. 검수할 카피 · 썸네일 문구 입력</strong>
+              <button class="n-btn" id="clearCompBtn" style="padding:2px 8px;font-size:11.5px;">지우기</button>
+            </div>
+            <textarea class="inp" id="compTextarea" rows="8" placeholder="상세페이지 카피나 광고 문구를 붙여넣으세요...">${esc(ui.complianceInput)}</textarea>
+          </div>
+          <div class="n-card">
+            <strong style="display:block;margin-bottom:6px;">2. 위험 표현 실시간 하이라이트</strong>
+            <div style="padding:10px 12px;border:1px solid var(--n-border);border-radius:6px;min-height:168px;background:var(--n-sidebar);line-height:1.65;">
+              ${res.html || '<span style="color:var(--n-muted);">문구를 입력하면 금지어(빨강)와 주의어(노랑)가 자동 표시됩니다.</span>'}
+            </div>
+          </div>
+        </div>
+
+        <div class="n-table-wrap">
+          <table class="n-table">
+            <thead>
+              <tr>
+                <th style="width:95px;">위험도</th>
+                <th style="width:150px;">감지된 단어</th>
+                <th>사유 (본사 가이드 & VOC 근거)</th>
+                <th>권장 대체 카피</th>
+              </tr>
+            </thead>
             <tbody>
-              ${state.diagnoses.map(d => `
+              ${(res.hits.length ? res.hits : SEED.complianceRules.map(r => ({ ...r, matched: r.pattern.split("|")[0].replace(/\\s\*/g, " ") }))).map(h => `
                 <tr>
-                  <td><b>${esc(d.cat)}</b></td>
-                  <td>${esc(d.issue)}</td>
-                  <td>${esc(d.action)}</td>
-                  <td>${esc(d.owner)}</td>
-                  <td><span class="tag green">${esc(d.status)}</span></td>
+                  <td><span class="n-tag ${h.level === "danger" ? "red" : "yellow"}">${h.level === "danger" ? "절대 금지" : "표기 주의"}</span></td>
+                  <td style="font-weight:700;">${esc(h.matched)}</td>
+                  <td style="color:var(--n-muted);">${esc(h.reason)}</td>
+                  <td style="font-weight:600;color:var(--n-green);">${esc(h.replace)}</td>
                 </tr>
               `).join("")}
             </tbody>
           </table>
         </div>
-      `}
+      `;
+    } else {
+      bodyHtml = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:13px;color:var(--n-muted);">기존 코지비트 상세페이지의 6대 핵심 병목과 4주차 V3 A/B 시안 반영 현황입니다.</span>
+          <button class="n-btn" id="unlockDiagBtn">${ui.unlocked ? "✅ 직접 수정 가능" : "✏️ 상태 수정 (0129)"}</button>
+        </div>
+        <div class="n-table-wrap">
+          <table class="n-table">
+            <thead>
+              <tr>
+                <th style="width:125px;">진단 영역</th>
+                <th>기존 상세페이지 문제점 (고객 이탈 원인)</th>
+                <th>1팀 V3 A/B 해결 액션</th>
+                <th style="width:110px;">담당</th>
+                <th style="width:95px;">상태</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.diagnoses.map((d, idx) => `
+                <tr>
+                  <td><span class="n-tag purple">${esc(d.cat)}</span></td>
+                  <td style="font-weight:600;">${esc(d.issue)}</td>
+                  <td>${ui.unlocked ? `<input class="inp" data-diag-act="${idx}" value="${esc(d.action)}" />` : esc(d.action)}</td>
+                  <td><span class="n-tag">${esc(d.owner)}</span></td>
+                  <td>
+                    ${ui.unlocked
+                      ? `<select class="inp" data-diag-st="${idx}">
+                          ${["반영완료", "A/B 검증중", "보완예정"].map(s => `<option value="${s}" ${d.status === s ? "selected" : ""}>${s}</option>`).join("")}
+                        </select>`
+                      : `<span class="n-tag ${d.status === "반영완료" ? "green" : "yellow"}">${esc(d.status)}</span>`}
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    root.innerHTML = `
+      <div class="n-page-header">
+        <span class="n-page-icon">💬</span>
+        <h1 class="n-page-title">실구매 리뷰 261건 · EMS 심의 검수</h1>
+        <p class="n-page-desc">네이버 스마트스토어 실구매 리뷰 261건(★4.78) 원문 검색·마스킹 인용 복사와 공산품 EMS 의료기기 오인 금지어 검수 도구입니다.</p>
+      </div>
+
+      <div class="n-db-tabs">
+        <button class="n-db-tab ${ui.toolSubTab === "reviews" ? "active" : ""}" data-tool-sub="reviews">💬 실구매 리뷰 261건 검색기</button>
+        <button class="n-db-tab ${ui.toolSubTab === "compliance" ? "active" : ""}" data-tool-sub="compliance">🛡️ EMS 심의 · 주의어 실시간 검수</button>
+        <button class="n-db-tab ${ui.toolSubTab === "diag" ? "active" : ""}" data-tool-sub="diag">🔍 기존 상세 부족점 진단 요약</button>
+      </div>
+
+      ${bodyHtml}
     `;
 
-    document.getElementById("tabRevBtn").onclick = () => { ui.revTab = "reviews"; renderReviews(root); };
-    document.getElementById("tabDiagBtn").onclick = () => { ui.revTab = "diag"; renderReviews(root); };
+    root.querySelectorAll("[data-tool-sub]").forEach(btn => {
+      btn.onclick = () => { ui.toolSubTab = btn.dataset.toolSub; render(); };
+    });
 
-    if (ui.revTab === "reviews") {
-      const sInp = document.getElementById("revSearchInp");
-      sInp.oninput = () => {
-        ui.revQuery = sInp.value;
-        const pos = sInp.selectionStart;
-        renderReviews(root);
-        const nextInp = document.getElementById("revSearchInp");
-        nextInp.focus();
-        nextInp.setSelectionRange(pos, pos);
+    if (ui.toolSubTab === "reviews") {
+      const inp = document.getElementById("revSearchInp");
+      inp.oninput = e => {
+        ui.revQuery = e.target.value;
+        const pos = e.target.selectionStart;
+        render();
+        const next = document.getElementById("revSearchInp");
+        if (next) { next.focus(); next.setSelectionRange(pos, pos); }
       };
       document.getElementById("revPhotoChk").onchange = e => {
         ui.revPhotoOnly = e.target.checked;
-        renderReviews(root);
+        render();
       };
-      root.querySelectorAll("[data-rtag]").forEach(b => {
-        b.onclick = () => { ui.revTag = b.dataset.rtag; renderReviews(root); };
+      root.querySelectorAll("[data-rev-tag]").forEach(b => {
+        b.onclick = () => { ui.revTag = b.dataset.revTag; render(); };
       });
-      root.querySelectorAll("[data-copyrev]").forEach(b => {
-        b.onclick = () => {
-          const item = reviewsData.find(x => String(x.no) === b.dataset.copyrev);
-          if (!item) return;
-          const masked = item.text.replace(/애플/g, "○○").replace(/\s+/g, " ").trim();
-          const quote = `★★★★★ "${masked}" (${item.author} · ${item.date})`;
-          navigator.clipboard.writeText(quote).then(() => showToast("📋 상표 마스킹된 리뷰 인용문이 복사되었습니다!"));
+      root.querySelectorAll("[data-copy-quote]").forEach(b => {
+        b.onclick = () => window.copyText(b.dataset.copyQuote, "브랜드 마스킹(○○) 리뷰 복사");
+      });
+    } else if (ui.toolSubTab === "compliance") {
+      const ta = document.getElementById("compTextarea");
+      ta.oninput = e => {
+        ui.complianceInput = e.target.value;
+        const pos = e.target.selectionStart;
+        render();
+        const next = document.getElementById("compTextarea");
+        if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+      };
+      document.getElementById("clearCompBtn").onclick = () => {
+        ui.complianceInput = "";
+        render();
+      };
+    } else {
+      const uBtn = document.getElementById("unlockDiagBtn");
+      if (uBtn) {
+        uBtn.onclick = () => {
+          if (!ui.unlocked) requireUnlock(() => render());
+          else persistState(false);
+        };
+      }
+      root.querySelectorAll("[data-diag-act]").forEach(inp => {
+        inp.onchange = () => {
+          const idx = Number(inp.dataset.diagAct);
+          state.diagnoses[idx].action = inp.value;
+          addLog(`진단 해결 액션 수정: ${state.diagnoses[idx].cat}`);
+          persistState(true);
+        };
+      });
+      root.querySelectorAll("[data-diag-st]").forEach(sel => {
+        sel.onchange = () => {
+          const idx = Number(sel.dataset.diagSt);
+          state.diagnoses[idx].status = sel.value;
+          addLog(`진단 상태 변경: ${state.diagnoses[idx].cat} → ${sel.value}`);
+          persistState(true);
+          render();
         };
       });
     }
   }
 
-  /* 6. EMS COMPLIANCE & GLOBAL GUIDANCE */
-  function renderCompliance(root) {
-    const text = ui.complianceInput;
-    const hits = [];
-    let highlighted = esc(text);
-
-    SEED.complianceRules.forEach(rule => {
-      const re = new RegExp(rule.pattern, "gi");
-      const matches = text.match(re);
-      if (matches && matches.length > 0) {
-        hits.push({ ...rule, matched: [...new Set(matches)].join(", ") });
-        highlighted = highlighted.replace(new RegExp(rule.pattern, "gi"), m =>
-          `<span class="${rule.level === "danger" ? "hl-danger" : "hl-warn"}">${m}</span>`
-        );
-      }
-    });
-
-    const dangerCount = hits.filter(h => h.level === "danger").length;
-    const warnCount = hits.filter(h => h.level === "warn").length;
-
-    root.innerHTML = `
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-head">
-            <h2>🛡️ 상세페이지 · 썸네일 카피 실시간 심의 검수</h2>
-            <button class="btn btn-sm" id="clearCompBtn">비우기</button>
-          </div>
-          <p style="margin:0 0 8px;font-size:12.3px;color:var(--muted);">검수할 시안 문구나 리뷰 인용문을 붙여넣으면 본사 금지 표현(의료기기 오인)과 주의 표현(상표·쿠폰가·스펙)을 즉시 잡아냅니다.</p>
-          <textarea class="inp" id="compTextarea" rows="7" placeholder="여기에 카피나 상세페이지 텍스트를 붙여넣으세요...">${esc(text)}</textarea>
-
-          <div style="margin-top:14px;padding:13px;background:#FAF8F6;border:1px solid var(--line);border-radius:10px;">
-            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">하이라이트 미리보기</div>
-            <div style="line-height:1.7;">${highlighted || '<span style="color:var(--muted);">텍스트를 입력하면 결과가 표시됩니다.</span>'}</div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h2>검수 결과 리포트</h2>
-            <div>
-              <span class="tag" style="background:var(--red-soft);color:var(--red);">금지 ${dangerCount}건</span>
-              <span class="tag amber" style="margin-left:4px;">주의 ${warnCount}건</span>
-            </div>
-          </div>
-          ${hits.length === 0 ? `
-            <div style="padding:28px 16px;text-align:center;background:var(--green-soft);color:#166534;border-radius:12px;font-weight:700;">
-              ✅ 검출된 심의 금지어·주의어가 없습니다! 안전하게 사용 가능한 문구입니다.
-            </div>
-          ` : hits.map(h => `
-            <div style="padding:11px 13px;border-left:4px solid ${h.level === "danger" ? "var(--red)" : "var(--amber)"};background:#FAF9F7;border-radius:8px;margin-bottom:10px;">
-              <div>
-                <span class="tag ${h.level === "danger" ? "" : "amber"}">${h.level === "danger" ? "🔴 절대 금지" : "🟠 확인/주의"}</span>
-                <strong style="margin-left:6px;">검출 단어: “${esc(h.matched)}”</strong>
-              </div>
-              <div style="font-size:12.3px;color:var(--muted);margin:4px 0;">사유: ${esc(h.reason)}</div>
-              <div style="font-size:12.5px;color:#166534;font-weight:600;">👉 권장 대체 표현: ${esc(h.replace)}</div>
-            </div>
-          `).join("")}
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>🌏 [12/26 통합 미팅 액션] 국내(1·2팀) × 글로벌(5·6팀) 통합 EMS 가이던스 체크리스트</h2>
-          <span class="tag blue">~12/31 공동 도출</span>
-        </div>
-        ${state.globalChecklist.map((item, idx) => `
-          <label class="task-row" style="cursor:pointer;">
-            <input type="checkbox" class="gc-chk" data-gidx="${idx}" ${item.done ? "checked" : ""} style="width:16px;height:16px;" />
-            <span class="task-title" style="${item.done ? "color:var(--muted);" : ""}">${esc(item.text)}</span>
-          </label>
-        `).join("")}
-      </div>
-    `;
-
-    const ta = document.getElementById("compTextarea");
-    ta.oninput = () => {
-      ui.complianceInput = ta.value;
-      const pos = ta.selectionStart;
-      renderCompliance(root);
-      const nextTa = document.getElementById("compTextarea");
-      nextTa.focus();
-      nextTa.setSelectionRange(pos, pos);
-    };
-    document.getElementById("clearCompBtn").onclick = () => {
-      ui.complianceInput = "";
-      renderCompliance(root);
-    };
-    root.querySelectorAll(".gc-chk").forEach(chk => {
-      chk.onchange = () => {
-        const idx = Number(chk.dataset.gidx);
-        if (!ui.unlocked) {
-          chk.checked = !chk.checked;
-          requireUnlock(() => {
-            state.globalChecklist[idx].done = !state.globalChecklist[idx].done;
-            addLog(`글로벌 EMS 가이던스 체크리스트 업데이트 (#${idx + 1})`);
-            persistState(false);
-            renderCompliance(root);
-          });
-          return;
-        }
-        state.globalChecklist[idx].done = chk.checked;
-        addLog(`글로벌 EMS 가이던스 체크리스트 업데이트 (#${idx + 1})`);
-        persistState(false);
-        renderCompliance(root);
-      };
-    });
+  // Main Render Dispatcher
+  function render() {
+    updateNavUI();
+    updateLockBtn();
+    updateNotionBtn();
+    const root = document.getElementById("viewRoot");
+    if (!root) return;
+    if (ui.tab === "home") renderHome(root);
+    else if (ui.tab === "ab") renderAbTab(root);
+    else renderToolsTab(root);
   }
 
-  /* 7. KPI & MEETINGS ARCHIVE */
-  function renderKpi(root) {
-    root.innerHTML = `
-      <div class="card" style="margin-bottom:18px;">
-        <div class="card-head">
-          <h2>📊 마케팅 1팀 누적 KPI 진척도 (노션 기준 · 직접 수정 가능)</h2>
-          <span style="font-size:12px;color:var(--muted);">🔓 잠금 해제 후 현재값·달성률(%)·증거 링크를 수정하면 서버에 저장됩니다</span>
-        </div>
-        <table class="data-table">
-          <thead>
-            <tr><th>구분</th><th>KPI 항목</th><th>현재 / 목표</th><th style="width:170px;">진행률 (%)</th><th>이번 주 집중 목표</th><th>증거 링크</th></tr>
-          </thead>
-          <tbody>
-            ${state.kpis.map((k, idx) => `
-              <tr>
-                <td><span class="tag ${k.type === "기본" ? "" : "blue"}">${esc(k.type)}</span></td>
-                <td><b>${esc(k.name)}</b><div style="font-size:11px;color:var(--muted);">${esc(k.note)}</div></td>
-                <td>
-                  <div style="display:flex;align-items:center;gap:4px;">
-                    <input class="inp kpi-inp" data-kidx="${idx}" data-kfield="current" value="${esc(k.current)}" ${ui.unlocked ? "" : "readonly"} style="width:62px;padding:5px 7px;text-align:right;font-weight:700;" />
-                    <span style="font-size:12px;color:var(--muted);">/ ${esc(k.target)} ${esc(k.unit)}</span>
-                  </div>
-                </td>
-                <td>
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <div class="progress-track" style="flex:1;"><div class="progress-fill" style="width:${Math.min(100, Math.max(0, Number(k.progress)))}%;"></div></div>
-                    <input class="inp kpi-inp" data-kidx="${idx}" data-kfield="progress" type="number" min="0" max="100" value="${esc(k.progress)}" ${ui.unlocked ? "" : "readonly"} style="width:56px;padding:4px 6px;text-align:center;" />
-                  </div>
-                </td>
-                <td style="font-size:12.2px;">${esc(k.weekGoal)}</td>
-                <td>
-                  <div style="display:flex;gap:4px;">
-                    <input class="inp kpi-inp" data-kidx="${idx}" data-kfield="evidence" value="${esc(k.evidence)}" placeholder="Vercel/Figma URL" ${ui.unlocked ? "" : "readonly"} style="font-size:11.5px;padding:5px 7px;min-width:130px;" />
-                    ${k.evidence ? `<a class="btn btn-sm" href="${esc(k.evidence)}" target="_blank" rel="noopener">↗</a>` : ""}
-                  </div>
-                </td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-head">
-            <h2>📝 주요 미팅 결정사항 &amp; 본사 공식 가이드 요약</h2>
-          </div>
-          ${SEED.meetings.map(m => `
-            <div style="padding:13px;border:1px solid var(--line);border-radius:11px;margin-bottom:12px;background:#FAF9F7;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <span class="tag">${esc(m.date)}</span>
-                <a class="btn btn-sm" href="${esc(m.link)}" target="_blank" rel="noopener">원문/자료 열기 ↗</a>
-              </div>
-              <strong style="display:block;margin:6px 0;font-size:13.8px;">${esc(m.title)}</strong>
-              <ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#3F3F46;">
-                ${m.bullets.map(b => `<li style="margin-bottom:4px;">${esc(b)}</li>`).join("")}
-              </ul>
-            </div>
-          `).join("")}
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h2>🕒 허브 변경 기록 (Activity Log)</h2>
-            <button class="btn btn-sm" id="exportJsonBtn">백업 JSON 내려받기</button>
-          </div>
-          <div style="max-height:460px;overflow-y:auto;">
-            ${state.logs.map(l => `
-              <div style="padding:8px 10px;border-bottom:1px solid #F1EFEC;font-size:12.3px;">
-                <span style="color:var(--muted);font-size:11.2px;">${esc(l.time)}</span> · <b>${esc(l.actor)}</b><br/>
-                ${esc(l.msg)}
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      </div>
-    `;
-
-    root.querySelectorAll(".kpi-inp").forEach(inp => {
-      inp.onclick = () => { if (!ui.unlocked) requireUnlock(() => renderKpi(root)); };
-      inp.onchange = () => {
-        const idx = Number(inp.dataset.kidx);
-        const field = inp.dataset.kfield;
-        state.kpis[idx][field] = field === "progress" ? Number(inp.value) : inp.value;
-        addLog(`KPI 업데이트 (${state.kpis[idx].name}): ${field} → ${inp.value}`);
-        persistState(true);
-        renderKpi(root);
-      };
-    });
-
-    document.getElementById("exportJsonBtn").onclick = () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "cozybeat-team1-hub-backup.json";
-      a.click();
-    };
-  }
-
-  /* INIT */
   async function init() {
-    document.querySelectorAll(".nav-btn").forEach(btn => {
-      btn.onclick = () => switchTab(btn.dataset.tab);
+    renderActorGrid();
+
+    // Global Topbar & Sidebar Listeners
+    document.querySelectorAll(".n-nav-item[data-tab]").forEach(btn => {
+      btn.onclick = () => {
+        ui.tab = btn.dataset.tab;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        render();
+      };
     });
+
     document.getElementById("lockBtn").onclick = () => {
       if (ui.unlocked) {
         ui.unlocked = false;
         sessionStorage.removeItem("t1_unlocked");
         updateLockBtn();
-        renderView();
+        render();
         showToast("🔒 읽기 전용 모드로 잠겼습니다");
       } else {
-        requireUnlock(() => renderView());
+        requireUnlock(() => {});
       }
     };
+
     document.getElementById("saveAllBtn").onclick = () => {
       requireUnlock(() => persistState(false));
     };
 
-    renderActors();
-    updateLockBtn();
+    document.getElementById("refreshCloudBtn").onclick = () => {
+      loadRemoteState(true);
+    };
 
-    try {
-      const [revRes, notionRes] = await Promise.all([
-        fetch("./reviews.json"),
-        fetch("./notion_clean.json")
-      ]);
-      if (revRes.ok) reviewsData = await revRes.json();
-      if (notionRes.ok) notionSeed = await notionRes.json();
-    } catch {}
+    document.getElementById("notionSyncBtn").onclick = openNotionConnectModal;
 
-    state.tasks = (notionSeed.tasks || []).map(t => ({
-      ...t,
-      done: t.status === "완료" || (t.date && t.date < "2026-12-24")
-    }));
-
-    // Load saved state (server first, then localStorage fallback)
-    let loaded = null;
-    try {
-      const sRes = await fetch("/api/state", { cache: "no-store" });
-      if (sRes.ok) {
-        const j = await sRes.json();
-        if (j && j.state) loaded = j.state;
+    // Auto-pull latest teammate edits when returning to browser tab
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && Date.now() - ui.lastPullMs > 20000) {
+        const activeTag = (document.activeElement && document.activeElement.tagName) || "";
+        if (activeTag !== "INPUT" && activeTag !== "TEXTAREA") {
+          loadRemoteState(false);
+        }
       }
-    } catch {}
-    if (!loaded) {
-      try {
-        const loc = localStorage.getItem("cozybeat_t1_hub_state");
-        if (loc) loaded = JSON.parse(loc);
-      } catch {}
-    }
-    if (loaded) {
-      state = { ...state, ...loaded };
-    }
+    });
 
-    renderView();
+    // Load static seeds
+    const [notionRes, revRes] = await Promise.all([
+      fetch("./notion_clean.json").then(r => r.ok ? r.json() : { tasks: [], docs: [] }).catch(() => ({ tasks: [], docs: [] })),
+      fetch("./reviews.json").then(r => r.ok ? r.json() : []).catch(() => [])
+    ]);
+    notionSeed = notionRes || { tasks: [], docs: [] };
+    reviewsData = Array.isArray(revRes) ? revRes : [];
+
+    state.tasks = mergeTasks(notionSeed.tasks, []);
+    state.docs = mergeDocs([...(SEED.officialDocs || []), ...(notionSeed.docs || [])], []);
+
+    // Load local backup first for instant render
+    try {
+      const cached = localStorage.getItem(LOCAL_KEY);
+      if (cached) applyIncomingState(JSON.parse(cached));
+    } catch {}
+
+    render();
+
+    // Pull shared cloud state (source of truth across all teammates!)
+    await loadRemoteState(false);
+
+    // Check optional live Notion API connection silently
+    syncWithNotion(true);
   }
 
   init();
 })();
-
