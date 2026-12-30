@@ -64,7 +64,10 @@
     slackConfig: { channels: "C0CN816EPHQ", pdKeyword: "박정근,PD,피디", hours: 24, filterPdOnly: true },
     slackError: "",
     slackNotices: [],
-    expandedNotices: {}
+    expandedNotices: {},
+    sidebarClosed: localStorage.getItem("t1_sidebar_closed") === "1",
+    navGroups: (() => { try { return JSON.parse(localStorage.getItem("t1_nav_groups_v1") || "{}"); } catch { return {}; } })(),
+    collapsedSecs: (() => { try { return JSON.parse(localStorage.getItem("t1_collapsed_v1") || "{}"); } catch { return {}; } })()
   };
 
   let state = {
@@ -89,6 +92,62 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function isSecCollapsed(id) {
+    return Boolean(ui.collapsedSecs && ui.collapsedSecs[id]);
+  }
+
+  function secCaret(id) {
+    return isSecCollapsed(id) ? "▸" : "▾";
+  }
+
+  function saveCollapsedState() {
+    try { localStorage.setItem("t1_collapsed_v1", JSON.stringify(ui.collapsedSecs || {})); } catch {}
+  }
+
+  function renderFoldAllBtn(secIds) {
+    const allFolded = secIds.length > 0 && secIds.every(id => isSecCollapsed(id));
+    return `<button class="n-btn" data-fold-all="${esc(secIds.join(","))}" data-fold-state="${allFolded ? "1" : "0"}" style="padding:4px 9px;font-size:12px;color:var(--n-muted);">${allFolded ? "모두 펼치기 ▾" : "메뉴 모두 접기 ▴"}</button>`;
+  }
+
+  function bindSectionCollapseEvents(root) {
+    if (!root) return;
+    root.querySelectorAll("[data-sec-toggle]").forEach(btn => {
+      btn.onclick = e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = btn.dataset.secToggle;
+        ui.collapsedSecs[id] = !ui.collapsedSecs[id];
+        saveCollapsedState();
+        render();
+      };
+    });
+    root.querySelectorAll("[data-fold-all]").forEach(btn => {
+      btn.onclick = () => {
+        const ids = (btn.dataset.foldAll || "").split(",").filter(Boolean);
+        const allFolded = btn.dataset.foldState === "1";
+        ids.forEach(id => { ui.collapsedSecs[id] = !allFolded; });
+        saveCollapsedState();
+        root.querySelectorAll("details.n-toggle").forEach(d => { d.open = allFolded; });
+        render();
+      };
+    });
+  }
+
+  function applySidebarUI() {
+    const appEl = document.getElementById("notionApp");
+    const openBtn = document.getElementById("sidebarOpenBtn");
+    if (appEl) appEl.classList.toggle("sidebar-closed", Boolean(ui.sidebarClosed));
+    if (openBtn) openBtn.style.display = ui.sidebarClosed ? "inline-flex" : "none";
+
+    ["pages", "channels", "actors"].forEach(g => {
+      const closed = Boolean(ui.navGroups && ui.navGroups[g]);
+      const body = document.getElementById(`nav-group-${g}`);
+      const caret = document.getElementById(`caret-${g}`);
+      if (body) body.classList.toggle("collapsed", closed);
+      if (caret) caret.textContent = closed ? "▸" : "▾";
+    });
   }
 
   function showToast(msg) {
@@ -1218,24 +1277,32 @@
 
     root.innerHTML = `
       <div class="n-page-header">
-        <span class="n-page-icon">⚡</span>
-        <h1 class="n-page-title">코지비트 1팀 통합 대시보드</h1>
-        <p class="n-page-desc">복정제형 · 필메프 5기 · 좌측에서 본인 이름을 고르고 우측 상단 <strong>잠금 해제(0129)</strong>를 누르면 팀원 누구나 수정·저장할 수 있습니다.</p>
+        <div class="n-page-header-main">
+          <span class="n-page-icon">⚡</span>
+          <h1 class="n-page-title">코지비트 1팀 통합 대시보드</h1>
+          <p class="n-page-desc">복정제형 · 필메프 5기 · 좌측에서 본인 이름을 고르고 우측 상단 <strong>잠금 해제</strong>를 누르면 팀원 누구나 수정·저장할 수 있습니다.</p>
+        </div>
+        ${renderFoldAllBtn(["home_notice", "home_kpi", "home_cal", "home_docs"])}
       </div>
 
       <div class="n-callout yellow" style="flex-direction:column;gap:8px;">
         <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span class="n-callout-ico">📌</span>
-            <strong>이번 주 1팀 핵심 공지 & PD님 슬랙 공지 (미해결 ${activeNotices.length}건)</strong>
+            <button class="n-sec-toggle" data-sec-toggle="home_notice" title="클릭하여 공지 메뉴 접기/펼치기">
+              <span class="n-caret">${secCaret("home_notice")}</span>
+              <span class="n-callout-ico">📌</span>
+              <strong>이번 주 1팀 핵심 공지 & PD님 슬랙 공지 (미해결 ${activeNotices.length}건)</strong>
+            </button>
             ${ui.slackLastChecked ? `<span style="font-size:11.5px;color:var(--n-muted);">· 최근 슬랙 확인 ${esc(formatKstTime(ui.slackLastChecked))}</span>` : ""}
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="n-btn" data-sec-toggle="home_notice" style="padding:3px 8px;font-size:11.5px;color:var(--n-muted);">${isSecCollapsed("home_notice") ? "펼치기 ▾" : "접기 ▴"}</button>
             <button class="n-btn n-btn-primary" id="addNoticeItemBtn" style="padding:3px 9px;font-size:12px;">+ 공지 추가</button>
             <button class="n-btn" id="editNoticeBtn" style="padding:3px 9px;font-size:12px;">✏️ 기본공지 편집</button>
           </div>
         </div>
 
+        <div class="n-sec-body ${isSecCollapsed("home_notice") ? "collapsed" : ""}" style="width:100%;">
         ${activeNotices.length ? `
           <div style="display:flex;flex-direction:column;gap:6px;width:100%;">
             ${activeNotices.map(item => {
@@ -1264,6 +1331,7 @@
         ` : `
           <div style="font-size:13px;color:var(--n-muted);padding:4px 2px;">✨ 현재 미해결 공지가 모두 처리되었습니다!</div>
         `}
+        </div>
       </div>
 
       ${resolvedNotices.length ? `
@@ -1303,11 +1371,15 @@
         </div>
       </details>
 
-      <div class="n-h2">
-        <span>📊 누적 KPI 달성 현황 (노션 2~8주차 마스터 기준)</span>
-        <button class="n-btn" id="unlockKpiBtn">${ui.unlocked ? "✅ 표 안의 실측값·달성률 직접 수정 가능" : "✏️ KPI 수치 수정 (0129)"}</button>
+      <div class="n-h2 ${isSecCollapsed("home_kpi") ? "is-collapsed" : ""}">
+        <button class="n-sec-toggle" data-sec-toggle="home_kpi" title="클릭하여 접기/펼치기">
+          <span class="n-caret">${secCaret("home_kpi")}</span>
+          <span>📊 누적 KPI 달성 현황 (노션 2~8주차 마스터 기준)</span>
+        </button>
+        <button class="n-btn" id="unlockKpiBtn">${ui.unlocked ? "✅ 표 안의 실측값·달성률 직접 수정 가능" : "✏️ KPI 수치 수정"}</button>
       </div>
 
+      <div class="n-sec-body ${isSecCollapsed("home_kpi") ? "collapsed" : ""}">
       <div class="kpi-visual-grid">
         <div class="kpi-vcard">
           <small>최종 구매 전환율 (목표 1.3배)</small>
@@ -1382,14 +1454,19 @@
           </tbody>
         </table>
       </div>
+      </div>
 
-      <div class="n-h2">
-        <span>📅 1팀 공동 일정 · 할 일 달력 (${state.tasks.length}건)</span>
+      <div class="n-h2 ${isSecCollapsed("home_cal") ? "is-collapsed" : ""}">
+        <button class="n-sec-toggle" data-sec-toggle="home_cal" title="클릭하여 접기/펼치기">
+          <span class="n-caret">${secCaret("home_cal")}</span>
+          <span>📅 1팀 공동 일정 · 할 일 달력 (${state.tasks.length}건)</span>
+        </button>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="n-btn n-btn-primary" id="addTaskBtn">+ 일정 추가</button>
         </div>
       </div>
 
+      <div class="n-sec-body ${isSecCollapsed("home_cal") ? "collapsed" : ""}">
       <div class="cal-toolbar">
         <div style="display:flex;align-items:center;gap:6px;">
           <button class="n-btn" id="calPrevBtn">◀</button>
@@ -1407,15 +1484,20 @@
       </div>
 
       ${ui.calMode === "calendar" ? renderCalendarCells() : renderCalendarList()}
+      </div>
 
-      <div class="n-h2">
-        <span>🗂️ 자료조사 · 회의록 아카이브 (${filteredDocs.length}건)</span>
+      <div class="n-h2 ${isSecCollapsed("home_docs") ? "is-collapsed" : ""}">
+        <button class="n-sec-toggle" data-sec-toggle="home_docs" title="클릭하여 접기/펼치기">
+          <span class="n-caret">${secCaret("home_docs")}</span>
+          <span>🗂️ 자료조사 · 회의록 아카이브 (${filteredDocs.length}건)</span>
+        </button>
         <div style="display:flex;gap:6px;align-items:center;">
           <input class="inp" id="docSearchInp" value="${esc(ui.docQuery)}" placeholder="자료 제목·키워드 검색" style="width:190px;padding:4px 8px;font-size:12.5px;" />
           <button class="n-btn n-btn-primary" id="addDocBtn">+ 자료 추가</button>
         </div>
       </div>
 
+      <div class="n-sec-body ${isSecCollapsed("home_docs") ? "collapsed" : ""}">
       <div class="n-db-tabs" id="docFilterTabs">
         ${docTabs.map(t => `<button class="n-db-tab ${ui.docFilter === t ? "active" : ""}" data-doc-tab="${esc(t)}">${esc(t)}</button>`).join("")}
       </div>
@@ -1455,6 +1537,7 @@
             }).join("")}
           </tbody>
         </table>
+      </div>
       </div>
 
       <details class="n-toggle" style="margin-top:22px;">
@@ -1692,8 +1775,11 @@
     });
 
     return `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin:20px 0 8px;flex-wrap:wrap;gap:8px;">
-        <strong style="font-size:15px;">2. ${esc(roundObj.shortTab)} 실시간 GA4 비교표 (${esc(SEED.ga4Id)} · 회차 분리 집계)</strong>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:20px 0 8px;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--n-border);padding-bottom:5px;">
+        <button class="n-sec-toggle" data-sec-toggle="ab_ga4" style="font-size:15px;font-weight:700;" title="클릭하여 접기/펼치기">
+          <span class="n-caret">${secCaret("ab_ga4")}</span>
+          <span>2. ${esc(roundObj.shortTab)} 실시간 GA4 비교표 (${esc(SEED.ga4Id)} · 회차 분리 집계)</span>
+        </button>
         <div style="display:flex;gap:5px;flex-wrap:wrap;">
           <button class="n-btn ${effectiveScope === "customer" ? "n-btn-primary" : ""}" id="ga4ScopeCustomerBtn" style="padding:3px 8px;font-size:12px;">실제 고객만 (${pkg.customer?.totalSessions || 0})</button>
           <button class="n-btn ${effectiveScope === "all" ? "n-btn-primary" : ""}" id="ga4ScopeAllBtn" style="padding:3px 8px;font-size:12px;">팀 테스트 포함 (${pkg.all?.totalSessions || 0})</button>
@@ -1702,6 +1788,7 @@
         </div>
       </div>
 
+      <div class="n-sec-body ${isSecCollapsed("ab_ga4") ? "collapsed" : ""}">
       <div class="n-callout gray" style="padding:9px 13px;margin-bottom:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
         <div>
           <strong>${esc(winnerText)}</strong>
@@ -1752,6 +1839,7 @@
             </tr>
           </tbody>
         </table>
+      </div>
       </div>
 
       <details class="n-toggle">
@@ -1821,6 +1909,7 @@
           ` : ""}
         </div>
       </details>
+      </div>
     `;
   }
 
@@ -2182,11 +2271,15 @@
           <button class="n-btn" id="editCurrentRoundBtn">✏️ 이 회차 설정 · URL · 승자 수정</button>
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <strong style="font-size:15px;">1. ${esc(roundObj.shortTab)} 시안 바로가기 (A안 vs B안)</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:1px solid var(--n-border);padding-bottom:5px;">
+          <button class="n-sec-toggle" data-sec-toggle="ab_links" style="font-size:15px;font-weight:700;" title="클릭하여 접기/펼치기">
+            <span class="n-caret">${secCaret("ab_links")}</span>
+            <span>1. ${esc(roundObj.shortTab)} 시안 바로가기 (A안 vs B안)</span>
+          </button>
           ${(roundObj.urlA && roundObj.urlB) ? `<button class="n-btn" id="toggleIframeBtn">${ui.showAbPreview ? "모바일 미리보기 접기" : "📱 모바일 화면 미리보기"}</button>` : ""}
         </div>
 
+        <div class="n-sec-body ${isSecCollapsed("ab_links") ? "collapsed" : ""}">
         <div class="n-table-wrap" style="margin-bottom:12px;">
           <table class="n-table">
             <thead>
@@ -2239,6 +2332,7 @@
             </div>
           </div>
         ` : ""}
+        </div>
 
         <details class="n-toggle" ${roundObj.id === "r1" ? "open" : ""}>
           <summary>🔗 ${esc(roundObj.shortTab)} 전용 UTM 추적 링크 복사기 (${esc(roundObj.campaignKey)} 자동 적용)</summary>
@@ -2281,10 +2375,14 @@
     } else if (ui.abSubTab === "thumbs") {
       const r1 = state.abTests[0];
       subHtml = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-          <strong style="font-size:15px;">⭐ 12/30 팀 투표 최종 선정안 (2종 · 1080 × 1440px)</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--n-border);padding-bottom:5px;">
+          <button class="n-sec-toggle" data-sec-toggle="th_selected" style="font-size:15px;font-weight:700;">
+            <span class="n-caret">${secCaret("th_selected")}</span>
+            <span>⭐ 12/30 팀 투표 최종 선정안 (2종 · 1080 × 1440px)</span>
+          </button>
           <a class="n-btn" href="https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1559-71" target="_blank" rel="noopener">🎨 피그마 원본 보드 열기 ↗</a>
         </div>
+        <div class="n-sec-body ${isSecCollapsed("th_selected") ? "collapsed" : ""}">
         <div class="thumb-grid-2">
           ${selectedThumbs.map(t => {
             const matchedUrl = buildUtmUrl(t.id, t.matchVariant, "meta_ig", false, r1);
@@ -2307,8 +2405,15 @@
             `;
           }).join("")}
         </div>
+        </div>
 
-        <strong style="display:block;font-size:15px;margin-bottom:10px;">후보 시안 아카이브 (4종 · 1080 × 1440px — 3차 썸네일 A/B 테스트 활용 가능)</strong>
+        <div style="border-bottom:1px solid var(--n-border);padding-bottom:5px;margin-bottom:10px;">
+          <button class="n-sec-toggle" data-sec-toggle="th_candidates" style="font-size:15px;font-weight:700;">
+            <span class="n-caret">${secCaret("th_candidates")}</span>
+            <span>후보 시안 아카이브 (4종 · 1080 × 1440px — 3차 썸네일 A/B 테스트 활용 가능)</span>
+          </button>
+        </div>
+        <div class="n-sec-body ${isSecCollapsed("th_candidates") ? "collapsed" : ""}">
         <div class="thumb-grid-4">
           ${candidateThumbs.map(t => {
             const r3 = state.abTests[2] || r1;
@@ -2330,6 +2435,7 @@
               </div>
             `;
           }).join("")}
+        </div>
         </div>
       `;
     } else {
@@ -2374,11 +2480,15 @@
       `;
     }
 
+    const abFoldIds = roundObj ? ["ab_links", "ab_ga4"] : (ui.abSubTab === "thumbs" ? ["th_selected", "th_candidates"] : []);
     root.innerHTML = `
       <div class="n-page-header">
-        <span class="n-page-icon">🧪</span>
-        <h1 class="n-page-title">A/B 테스트 (1~5차) · 소재 20건</h1>
-        <p class="n-page-desc">노션 최종 목표 <strong>총 5회</strong> (4주 1차 → 5주 2·3차 → 6주 4차 → 7주 5차) · 각 회차 탭마다 시안 링크, UTM, 실시간 GA4 집계가 독립적으로 관리됩니다.</p>
+        <div class="n-page-header-main">
+          <span class="n-page-icon">🧪</span>
+          <h1 class="n-page-title">A/B 테스트 (1~5차) · 소재 20건</h1>
+          <p class="n-page-desc">노션 최종 목표 <strong>총 5회</strong> (4주 1차 → 5주 2·3차 → 6주 4차 → 7주 5차) · 각 회차 탭마다 시안 링크, UTM, 실시간 GA4 집계가 독립적으로 관리됩니다.</p>
+        </div>
+        ${abFoldIds.length ? renderFoldAllBtn(abFoldIds) : ""}
       </div>
 
       <div class="n-db-tabs">
@@ -2595,7 +2705,7 @@
       bodyHtml = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <span style="font-size:13px;color:var(--n-muted);">기존 코지비트 상세페이지의 6대 핵심 병목과 4주차 V3 A/B 시안 반영 현황입니다.</span>
-          <button class="n-btn" id="unlockDiagBtn">${ui.unlocked ? "✅ 직접 수정 가능" : "✏️ 상태 수정 (0129)"}</button>
+          <button class="n-btn" id="unlockDiagBtn">${ui.unlocked ? "✅ 직접 수정 가능" : "✏️ 상태 수정"}</button>
         </div>
         <div class="n-table-wrap">
           <table class="n-table">
@@ -2632,9 +2742,12 @@
 
     root.innerHTML = `
       <div class="n-page-header">
-        <span class="n-page-icon">💬</span>
-        <h1 class="n-page-title">실구매 리뷰 261건 · EMS 심의 검수</h1>
-        <p class="n-page-desc">네이버 스마트스토어 실구매 리뷰 261건(★4.78) 원문 검색·마스킹 인용 복사와 공산품 EMS 의료기기 오인 금지어 검수 도구입니다.</p>
+        <div class="n-page-header-main">
+          <span class="n-page-icon">💬</span>
+          <h1 class="n-page-title">실구매 리뷰 261건 · EMS 심의 검수</h1>
+          <p class="n-page-desc">네이버 스마트스토어 실구매 리뷰 261건(★4.78) 원문 검색·마스킹 인용 복사와 공산품 EMS 의료기기 오인 금지어 검수 도구입니다.</p>
+        </div>
+        ${renderFoldAllBtn(["tools_body"])}
       </div>
 
       <div class="n-db-tabs">
@@ -2643,7 +2756,15 @@
         <button class="n-db-tab ${ui.toolSubTab === "diag" ? "active" : ""}" data-tool-sub="diag">🔍 기존 상세 부족점 진단 요약</button>
       </div>
 
-      ${bodyHtml}
+      <div style="border-bottom:1px solid var(--n-border);padding-bottom:5px;margin-bottom:10px;">
+        <button class="n-sec-toggle" data-sec-toggle="tools_body" style="font-size:15px;font-weight:700;">
+          <span class="n-caret">${secCaret("tools_body")}</span>
+          <span>${ui.toolSubTab === "reviews" ? "리뷰 검색 필터 및 원문 목록" : (ui.toolSubTab === "compliance" ? "실시간 금칙어 하이라이트 및 대체 카피 표" : "6대 핵심 병목 진단 및 해결 액션 표")}</span>
+        </button>
+      </div>
+      <div class="n-sec-body ${isSecCollapsed("tools_body") ? "collapsed" : ""}">
+        ${bodyHtml}
+      </div>
     `;
 
     root.querySelectorAll("[data-tool-sub]").forEach(btn => {
@@ -2910,9 +3031,12 @@
 
     root.innerHTML = `
       <div class="n-page-header">
-        <span class="n-page-icon">📋</span>
-        <h1 class="n-page-title">주차별 PD님 · 본사 보고 메뉴판</h1>
-        <p class="n-page-desc">매주 PD님 미팅 및 중간·최종 발표 때 여러 창을 띄울 필요 없이, 주차별 핵심 성과·시안·증빙·확인 안건을 한 화면에서 바로 시연하고 공유하는 메뉴판입니다.</p>
+        <div class="n-page-header-main">
+          <span class="n-page-icon">📋</span>
+          <h1 class="n-page-title">주차별 PD님 · 본사 보고 메뉴판</h1>
+          <p class="n-page-desc">매주 PD님 미팅 및 중간·최종 발표 때 여러 창을 띄울 필요 없이, 주차별 핵심 성과·시안·증빙·확인 안건을 한 화면에서 바로 시연하고 공유하는 메뉴판입니다.</p>
+        </div>
+        ${renderFoldAllBtn(["pd_summary", "pd_deliv", "pd_agenda"])}
       </div>
 
       <div class="n-db-tabs">
@@ -2923,29 +3047,36 @@
         `).join("")}
       </div>
 
-      <div class="n-callout yellow" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap;">
-        <div style="display:flex;gap:11px;align-items:flex-start;max-width:760px;">
-          <span class="n-callout-ico">📌</span>
-          <div>
-            <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+      <div class="n-callout yellow" style="flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;width:100%;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button class="n-sec-toggle" data-sec-toggle="pd_summary" title="클릭하여 요약 브리핑 접기/펼치기">
+              <span class="n-caret">${secCaret("pd_summary")}</span>
+              <span class="n-callout-ico">📌</span>
               <span class="n-tag ${statusTagClass}">${esc(wk.status)}</span>
-              <span style="font-size:12px;color:var(--n-muted);">${esc(wk.label)} (${esc(wk.period)})</span>
-            </div>
-            <strong style="display:block;font-size:14.5px;margin-bottom:3px;">${esc(wk.headline)}</strong>
-            <div style="color:var(--n-muted);font-size:12.8px;">${esc(wk.summary)}</div>
+              <strong>${esc(wk.label)} (${esc(wk.period)}) 핵심 요약</strong>
+            </button>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button class="n-btn n-btn-primary" id="copyPdSlackBtn">📋 슬랙 요약 복사</button>
+            <button class="n-btn" id="editPdHeaderBtn">✏️ 수정</button>
           </div>
         </div>
-        <div style="display:flex;gap:6px;flex-shrink:0;">
-          <button class="n-btn n-btn-primary" id="copyPdSlackBtn">📋 슬랙 요약 복사</button>
-          <button class="n-btn" id="editPdHeaderBtn">✏️ 수정</button>
+        <div class="n-sec-body ${isSecCollapsed("pd_summary") ? "collapsed" : ""}" style="padding-left:22px;">
+          <strong style="display:block;font-size:14.5px;margin-bottom:3px;">${esc(wk.headline)}</strong>
+          <div style="color:var(--n-muted);font-size:12.8px;">${esc(wk.summary)}</div>
         </div>
       </div>
 
-      <div class="n-h2">
-        <span>📂 핵심 산출물 (${(wk.deliverables || []).length}건)</span>
+      <div class="n-h2 ${isSecCollapsed("pd_deliv") ? "is-collapsed" : ""}">
+        <button class="n-sec-toggle" data-sec-toggle="pd_deliv" title="클릭하여 접기/펼치기">
+          <span class="n-caret">${secCaret("pd_deliv")}</span>
+          <span>📂 핵심 산출물 (${(wk.deliverables || []).length}건)</span>
+        </button>
         <button class="n-btn n-btn-primary" id="addPdDelivBtn">+ 산출물 추가</button>
       </div>
 
+      <div class="n-sec-body ${isSecCollapsed("pd_deliv") ? "collapsed" : ""}">
       <div class="n-table-wrap">
         <table class="n-table">
           <thead>
@@ -2977,15 +3108,20 @@
           </tbody>
         </table>
       </div>
+      </div>
 
-      <div class="n-h2">
-        <span>🙋 PD님 · 본사 확인 안건 (${(wk.agendas || []).length}건)</span>
+      <div class="n-h2 ${isSecCollapsed("pd_agenda") ? "is-collapsed" : ""}">
+        <button class="n-sec-toggle" data-sec-toggle="pd_agenda" title="클릭하여 접기/펼치기">
+          <span class="n-caret">${secCaret("pd_agenda")}</span>
+          <span>🙋 PD님 · 본사 확인 안건 (${(wk.agendas || []).length}건)</span>
+        </button>
         <div style="display:flex;gap:6px;">
-          <button class="n-btn" id="unlockPdAgendaBtn">${ui.unlocked ? "✅ 회신 직접 입력 가능" : "✏️ 회신 입력 (0129)"}</button>
+          <button class="n-btn" id="unlockPdAgendaBtn">${ui.unlocked ? "✅ 회신 직접 입력 가능" : "✏️ 회신 입력"}</button>
           <button class="n-btn n-btn-primary" id="addPdAgendaBtn">+ 안건 추가</button>
         </div>
       </div>
 
+      <div class="n-sec-body ${isSecCollapsed("pd_agenda") ? "collapsed" : ""}">
       <div class="n-table-wrap" style="margin-bottom:18px;">
         <table class="n-table">
           <thead>
@@ -3011,6 +3147,7 @@
             `).join("") : `<tr><td colspan="3" style="text-align:center;color:var(--n-muted);padding:14px;">등록된 확인 안건이 없습니다.</td></tr>`}
           </tbody>
         </table>
+      </div>
       </div>
 
       <details class="n-toggle">
@@ -3095,6 +3232,7 @@
 
   // Main Render Dispatcher
   function render() {
+    applySidebarUI();
     updateNavUI();
     updateLockBtn();
     updateNotionBtn();
@@ -3105,10 +3243,37 @@
     else if (ui.tab === "pd") renderPdTab(root);
     else if (ui.tab === "ab") renderAbTab(root);
     else renderToolsTab(root);
+    bindSectionCollapseEvents(root);
   }
 
   async function init() {
     renderActorGrid();
+    applySidebarUI();
+
+    const sbClose = document.getElementById("sidebarCloseBtn");
+    const sbOpen = document.getElementById("sidebarOpenBtn");
+    if (sbClose) {
+      sbClose.onclick = () => {
+        ui.sidebarClosed = true;
+        localStorage.setItem("t1_sidebar_closed", "1");
+        applySidebarUI();
+      };
+    }
+    if (sbOpen) {
+      sbOpen.onclick = () => {
+        ui.sidebarClosed = false;
+        localStorage.setItem("t1_sidebar_closed", "0");
+        applySidebarUI();
+      };
+    }
+    document.querySelectorAll("[data-nav-group]").forEach(btn => {
+      btn.onclick = () => {
+        const g = btn.dataset.navGroup;
+        ui.navGroups[g] = !ui.navGroups[g];
+        try { localStorage.setItem("t1_nav_groups_v1", JSON.stringify(ui.navGroups)); } catch {}
+        applySidebarUI();
+      };
+    });
 
     // Global Topbar & Sidebar Listeners
     document.querySelectorAll(".n-nav-item[data-tab]").forEach(btn => {

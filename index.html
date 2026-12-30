@@ -9,43 +9,68 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="notion-app">
-    <aside class="n-sidebar">
+  <div class="notion-app" id="notionApp">
+    <aside class="n-sidebar" id="mainSidebar">
       <div class="n-workspace">
         <span class="n-ws-icon">⚡</span>
-        <div>
+        <div style="flex:1;min-width:0;">
           <strong>코지비트 1팀</strong>
           <small>복정제형 · 필메프 5기</small>
         </div>
+        <button class="n-icon-btn" id="sidebarCloseBtn" title="사이드바 메뉴 접기">«</button>
       </div>
 
-      <div class="n-nav-section">페이지</div>
-      <button class="n-nav-item active" data-tab="home">
-        <span class="n-ico">🏠</span><span>대시보드 홈</span>
+      <button class="n-nav-section-toggle" data-nav-group="pages">
+        <span class="n-caret" id="caret-pages">▾</span><span>페이지</span>
       </button>
-      <button class="n-nav-item" data-tab="pd">
-        <span class="n-ico">📋</span><span>주차별 PD님 메뉴판</span>
-        <span class="n-pill" style="background:var(--n-red-bg);color:var(--n-coral);">보고용</span>
-      </button>
-      <button class="n-nav-item" data-tab="ab">
-        <span class="n-ico">🧪</span><span>A/B 테스트 · 소재 20건</span>
-        <span class="n-pill">총 5회</span>
-      </button>
-      <button class="n-nav-item" data-tab="tools">
-        <span class="n-ico">💬</span><span>리뷰 261건 · 심의 검수</span>
-      </button>
+      <div class="n-nav-group-body" id="nav-group-pages">
+        <button class="n-nav-item active" data-tab="home">
+          <span class="n-ico">🏠</span><span>대시보드 홈</span>
+        </button>
+        <button class="n-nav-item" data-tab="pd">
+          <span class="n-ico">📋</span><span>주차별 PD님 메뉴판</span>
+          <span class="n-pill" style="background:var(--n-red-bg);color:var(--n-coral);">보고용</span>
+        </button>
+        <button class="n-nav-item" data-tab="ab">
+          <span class="n-ico">🧪</span><span>A/B 테스트 · 소재 20건</span>
+          <span class="n-pill">총 5회</span>
+        </button>
+        <button class="n-nav-item" data-tab="tools">
+          <span class="n-ico">💬</span><span>리뷰 261건 · 심의 검수</span>
+        </button>
+      </div>
 
-      <div class="n-nav-section" style="margin-top:12px;">공식 채널 바로가기</div>
-      <a class="n-ext-link" href="https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1402-1955" target="_blank" rel="noopener">
-        <span class="n-ico">🎨</span><span>1팀 피그마 원본 ↗</span>
-      </a>
-      <a class="n-ext-link" href="https://www.notion.so/434df026f1f981f38c8cd54b589144ed" target="_blank" rel="noopener">
-        <span class="n-ico">📝</span><span>기존 팀 노션 ↗</span>
-      </a>
+      <button class="n-nav-section-toggle" data-nav-group="channels" style="margin-top:12px;">
+        <span class="n-caret" id="caret-channels">▾</span><span>공식 채널 바로가기</span>
+      </button>
+      <div class="n-nav-group-body" id="nav-group-channels">
+        <a class="n-ext-link" href="https://alivecommunity-g-teie.vercel.app/login" target="_blank" rel="noopener">
+          <span class="n-ico">⏰</span><span>필메프 대시보드 ↗</span>
+        </a>
+        <a class="n-ext-link" href="https://zep.us/play/xEKmzJ" target="_blank" rel="noopener">
+          <span class="n-ico">🏢</span><span>ZEP 사옥 ↗</span>
+        </a>
+        <a class="n-ext-link" href="https://docs.google.com/spreadsheets/d/1eAfmTbtT04PVYe1woIGLQpbh_zI0-i1qagErUODNsVs/edit" target="_blank" rel="noopener">
+          <span class="n-ico">🗒️</span><span>회의록 모음집 ↗</span>
+        </a>
+        <a class="n-ext-link" href="https://docs.google.com/spreadsheets/d/1tKvHLPxkjcFU-LRtCzm9mT7oNi1832uTLcgQ8EszMgs/edit" target="_blank" rel="noopener">
+          <span class="n-ico">🧾</span><span>지출증빙 시트 ↗</span>
+        </a>
+        <a class="n-ext-link" href="https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1402-1955" target="_blank" rel="noopener">
+          <span class="n-ico">🎨</span><span>1팀 피그마 원본 ↗</span>
+        </a>
+        <a class="n-ext-link" href="https://www.notion.so/434df026f1f981f38c8cd54b589144ed" target="_blank" rel="noopener">
+          <span class="n-ico">📝</span><span>기존 팀 노션 ↗</span>
+        </a>
+      </div>
 
       <div class="n-sidebar-bottom">
-        <div class="n-nav-section" style="padding-left:4px;">내 이름 선택 (수정자 표시)</div>
-        <div class="n-actor-grid" id="actorGrid"></div>
+        <button class="n-nav-section-toggle" data-nav-group="actors" style="padding-left:4px;">
+          <span class="n-caret" id="caret-actors">▾</span><span>내 이름 선택 (수정자 표시)</span>
+        </button>
+        <div class="n-nav-group-body" id="nav-group-actors">
+          <div class="n-actor-grid" id="actorGrid"></div>
+        </div>
         <div class="n-sync-row">
           <span class="n-dot" id="syncDot"></span>
           <span id="syncStatusText">공용 저장소 연결 중...</span>
@@ -55,7 +80,10 @@
 
     <div class="n-main">
       <header class="n-topbar">
-        <div class="n-breadcrumb" id="breadcrumb">⚡ 코지비트 1팀 / 🏠 대시보드 홈</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="n-btn" id="sidebarOpenBtn" style="display:none;padding:4px 9px;font-size:12.5px;" title="사이드바 메뉴 펼치기">☰ 메뉴</button>
+          <div class="n-breadcrumb" id="breadcrumb">⚡ 코지비트 1팀 / 🏠 대시보드 홈</div>
+        </div>
         <div class="n-top-actions">
           <button class="n-btn" id="refreshCloudBtn" title="팀원이 방금 수정한 최신 내용 불러오기">🔄 새로고침</button>
           <button class="n-btn" id="slackSyncBtn" title="슬랙 PD님 공지 자동 수신 설정">💬 슬랙 연동</button>
