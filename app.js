@@ -40,7 +40,7 @@
     utmSource: "meta_ig",
     utmCampaign: "w4_ab_round1",
     assetFilter: "전체",
-    abSubTab: "analytics", // "analytics" | "links" | "thumbs" | "assets"
+    abSubTab: "r1", // "overview" | "r1" | "r2" | "r3" | "r4" | "r5" | "thumbs" | "assets"
     pdWeek: "w4",
     ga4Scope: "auto", // "auto" | "customer" | "all"
     ga4Loading: false,
@@ -195,7 +195,10 @@
       state.docs = mergeDocs(baseDocs, incoming.docs);
     }
     if (Array.isArray(incoming.abTests) && incoming.abTests.length > 0) {
-      state.abTests = incoming.abTests;
+      state.abTests = SEED.abTests.map((seedRow, idx) => {
+        const saved = incoming.abTests.find(x => x.id === seedRow.id) || incoming.abTests[idx];
+        return saved ? { ...seedRow, ...saved, id: seedRow.id, shortTab: seedRow.shortTab, campaignKey: seedRow.campaignKey, targets: seedRow.targets } : { ...seedRow };
+      });
     }
     if (Array.isArray(incoming.assets20) && incoming.assets20.length > 0) {
       state.assets20 = incoming.assets20;
@@ -1614,28 +1617,36 @@
     if (showFeedback) showToast("⚠️ 실시간 분석 데이터를 불러오지 못했습니다");
   }
 
-  function renderGa4ScoreboardHtml() {
+  function renderGa4ScoreboardHtml(roundObj) {
     const d = ui.ga4Data;
     if (!d) {
       return `<div class="n-callout gray"><span class="n-callout-ico">⏳</span><div>실시간 GA4 데이터를 불러오는 중입니다...</div></div>`;
     }
 
-    const hasCustomer = (d.customer?.totalSessions || 0) > 0;
+    const rId = roundObj.id || "r1";
+    const pkg = (d.rounds && d.rounds[rId]) ? d.rounds[rId] : (rId === "r1" ? d : { counts: { all: 0, customer: 0, teamTest: 0 }, customer: { totalSessions: 0 }, all: { totalSessions: 0 } });
+    const targets = roundObj.targets || { bounce: 55, scroll: 40, cta: 18 };
+
+    const hasCustomer = (pkg.customer?.totalSessions || 0) > 0;
     const effectiveScope = ui.ga4Scope === "auto" ? (hasCustomer ? "customer" : "all") : ui.ga4Scope;
-    const sum = effectiveScope === "customer" ? d.customer : d.all;
+    const sum = effectiveScope === "customer" ? pkg.customer : pkg.all;
     const A = sum?.A || { sessions: 0, uniqueVisitors: 0, bounce10sRate: 0, stay10sRate: 0, scroll40Rate: 0, scroll40Count: 0, ctaRate: 0, ctaTotalClicks: 0, ctaUniqueSessions: 0, avgStaySec: 0, scrollLadder: [], ctaBreakdown: [] };
     const B = sum?.B || { sessions: 0, uniqueVisitors: 0, bounce10sRate: 0, stay10sRate: 0, scroll40Rate: 0, scroll40Count: 0, ctaRate: 0, ctaTotalClicks: 0, ctaUniqueSessions: 0, avgStaySec: 0, scrollLadder: [], ctaBreakdown: [] };
 
-    let winnerText = "중계페이지(/a, /b) 유입 시 실시간으로 우세 시안이 자동 집계됩니다.";
+    const targetScrollMilestone = [25, 40, 50, 70, 80, 100].includes(targets.scroll) ? targets.scroll : 40;
+    const aScrollTargetRate = (A.scrollLadder?.find(x => x.milestone === targetScrollMilestone)?.rate) ?? A.scroll40Rate ?? 0;
+    const bScrollTargetRate = (B.scrollLadder?.find(x => x.milestone === targetScrollMilestone)?.rate) ?? B.scroll40Rate ?? 0;
+
+    let winnerText = `${roundObj.shortTab} 전용 UTM(utm_campaign=${roundObj.campaignKey}) 유입 시 다른 회차와 섞이지 않고 이곳에만 실시간 집계됩니다.`;
     if (A.sessions + B.sessions > 0) {
-      if (A.ctaRate > B.ctaRate) winnerText = `현재 구매 CTA 클릭률 우세: A안 제품 장점 (${A.ctaRate}%) > B안 80년 신뢰 (${B.ctaRate}%)`;
-      else if (B.ctaRate > A.ctaRate) winnerText = `현재 구매 CTA 클릭률 우세: B안 80년 신뢰 (${B.ctaRate}%) > A안 제품 장점 (${A.ctaRate}%)`;
-      else if (A.scroll40Rate !== B.scroll40Rate) {
-        winnerText = A.scroll40Rate > B.scroll40Rate
-          ? `구매 클릭률 동률 · 40% 스크롤 우세: A안 (${A.scroll40Rate}%) > B안 (${B.scroll40Rate}%)`
-          : `구매 클릭률 동률 · 40% 스크롤 우세: B안 (${B.scroll40Rate}%) > A안 (${A.scroll40Rate}%)`;
+      if (A.ctaRate > B.ctaRate) winnerText = `[${roundObj.shortTab}] 구매 CTA 클릭률 우세: A안 (${A.ctaRate}%) > B안 (${B.ctaRate}%)`;
+      else if (B.ctaRate > A.ctaRate) winnerText = `[${roundObj.shortTab}] 구매 CTA 클릭률 우세: B안 (${B.ctaRate}%) > A안 (${A.ctaRate}%)`;
+      else if (aScrollTargetRate !== bScrollTargetRate) {
+        winnerText = aScrollTargetRate > bScrollTargetRate
+          ? `[${roundObj.shortTab}] 구매 클릭 동률 · ${targetScrollMilestone}% 스크롤 우세: A안 (${aScrollTargetRate}%) > B안 (${bScrollTargetRate}%)`
+          : `[${roundObj.shortTab}] 구매 클릭 동률 · ${targetScrollMilestone}% 스크롤 우세: B안 (${bScrollTargetRate}%) > A안 (${aScrollTargetRate}%)`;
       } else {
-        winnerText = `현재 A안(${A.sessions}명) · B안(${B.sessions}명) 동률 진행 중`;
+        winnerText = `[${roundObj.shortTab}] 현재 A안(${A.sessions}명) · B안(${B.sessions}명) 진행 중`;
       }
     }
 
@@ -1645,64 +1656,33 @@
     });
 
     return `
-      <div class="n-callout gray" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
-        <div style="display:flex;gap:10px;align-items:flex-start;">
-          <span class="n-callout-ico">📊</span>
-          <div>
-            <strong>${esc(winnerText)}</strong>
-            <div style="font-size:12px;color:var(--n-muted);margin-top:2px;">
-              GA4(${esc(SEED.ga4Id)}) 실시간 연동 · 누적 이벤트 ${d.counts?.all || 0}건 (실제 고객 ${d.counts?.customer || 0} / 팀 테스트 ${d.counts?.teamTest || 0})
-              ${(!hasCustomer && (d.all?.totalSessions || 0) > 0 && ui.ga4Scope === "auto") ? " · 현재 팀 테스트 포함 표시 중" : ""}
-            </div>
-          </div>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="n-btn ${effectiveScope === "customer" ? "n-btn-primary" : ""}" id="ga4ScopeCustomerBtn">실제 고객만 (${d.customer?.totalSessions || 0})</button>
-          <button class="n-btn ${effectiveScope === "all" ? "n-btn-primary" : ""}" id="ga4ScopeAllBtn">팀 테스트 포함 (${d.all?.totalSessions || 0})</button>
-          <button class="n-btn" id="ga4RefreshBtn">${ui.ga4Loading ? "갱신 중..." : "🔄 새로고침"}</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:20px 0 8px;flex-wrap:wrap;gap:8px;">
+        <strong style="font-size:15px;">2. ${esc(roundObj.shortTab)} 실시간 GA4 비교표 (${esc(SEED.ga4Id)} · 회차 분리 집계)</strong>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="n-btn ${effectiveScope === "customer" ? "n-btn-primary" : ""}" id="ga4ScopeCustomerBtn" style="padding:3px 8px;font-size:12px;">실제 고객만 (${pkg.customer?.totalSessions || 0})</button>
+          <button class="n-btn ${effectiveScope === "all" ? "n-btn-primary" : ""}" id="ga4ScopeAllBtn" style="padding:3px 8px;font-size:12px;">팀 테스트 포함 (${pkg.all?.totalSessions || 0})</button>
+          <button class="n-btn" id="ga4RefreshBtn" style="padding:3px 8px;font-size:12px;">${ui.ga4Loading ? "갱신 중..." : "🔄 새로고침"}</button>
+          <button class="n-btn" id="ga4ApplyToKpiBtn" style="padding:3px 8px;font-size:12px;">📥 이 회차 결과로 저장</button>
         </div>
       </div>
 
-      <div class="kpi-visual-grid" style="grid-template-columns:repeat(4, 1fr);">
-        <div class="kpi-vcard">
-          <small>총 방문 세션 (A + B)</small>
-          <b>${A.sessions + B.sessions}명</b>
-          <div style="font-size:11.8px;color:var(--n-muted);">A안 ${A.sessions}명 · B안 ${B.sessions}명</div>
+      <div class="n-callout gray" style="padding:9px 13px;margin-bottom:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;">
+        <div>
+          <strong>${esc(winnerText)}</strong>
+          <span style="font-size:11.8px;color:var(--n-muted);margin-left:6px;">(수신 이벤트 ${pkg.counts?.all || 0}건)</span>
         </div>
-        <div class="kpi-vcard">
-          <small>10초 이탈률 (4주 목표 ≤55%)</small>
-          <b>A ${A.bounce10sRate}% / B ${B.bounce10sRate}%</b>
-          <div class="n-bar"><div class="n-bar-fill" style="width:${Math.max(5, 100 - Math.min(100, A.bounce10sRate))}%"></div></div>
-        </div>
-        <div class="kpi-vcard">
-          <small>40% 스크롤 도달 (4주 목표 ≥40%)</small>
-          <b>A ${A.scroll40Rate}% / B ${B.scroll40Rate}%</b>
-          <div class="n-bar"><div class="n-bar-fill done" style="width:${Math.max(A.scroll40Rate, B.scroll40Rate)}%"></div></div>
-        </div>
-        <div class="kpi-vcard">
-          <small>구매 CTA 클릭률 (4주 목표 ≥18%)</small>
-          <b>A ${A.ctaRate}% / B ${B.ctaRate}%</b>
-          <div class="n-bar"><div class="n-bar-fill coral" style="width:${Math.min(100, Math.max(A.ctaRate, B.ctaRate) * 3)}%"></div></div>
-        </div>
+        <button class="n-btn" id="ga4ClearTestBtn" style="padding:2px 8px;font-size:11.5px;color:var(--n-muted);">🧹 이 회차 테스트 기록 비우기</button>
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 8px;flex-wrap:wrap;gap:8px;">
-        <strong style="font-size:15px;">1. A안(제품 장점) vs B안(80년 신뢰) 핵심 지표 비교표</strong>
-        <div style="display:flex;gap:6px;">
-          <button class="n-btn" id="ga4ApplyToKpiBtn">📥 이 수치를 홈 KPI 표에 자동 반영</button>
-          <button class="n-btn" id="ga4ClearTestBtn" style="color:var(--n-muted);">🧹 테스트 기록 초기화</button>
-        </div>
-      </div>
-
-      <div class="n-table-wrap" style="margin-bottom:22px;">
+      <div class="n-table-wrap" style="margin-bottom:14px;">
         <table class="n-table">
           <thead>
             <tr>
               <th>측정 지표</th>
-              <th style="width:130px;">노션 4주차 목표</th>
-              <th>A안 · 제품 장점 강조 (/a)</th>
-              <th>B안 · 80년 코지마 신뢰 (/b)</th>
-              <th style="width:110px;">현재 우세</th>
+              <th style="width:130px;">이 회차 목표</th>
+              <th>${esc(roundObj.labelA || "A안")}</th>
+              <th>${esc(roundObj.labelB || "B안")}</th>
+              <th style="width:110px;">비교</th>
             </tr>
           </thead>
           <tbody>
@@ -1715,21 +1695,21 @@
             </tr>
             <tr>
               <td style="font-weight:700;">접속 후 10초 이탈률</td>
-              <td class="wk-cur">55% 이하</td>
-              <td><strong>${A.bounce10sRate}%</strong> <span style="color:var(--n-muted);">(10초 이상 체류 ${A.stay10sRate}%)</span></td>
-              <td><strong>${B.bounce10sRate}%</strong> <span style="color:var(--n-muted);">(10초 이상 체류 ${B.stay10sRate}%)</span></td>
+              <td class="wk-cur">${targets.bounce}% 이하</td>
+              <td><strong>${A.bounce10sRate}%</strong> <span style="color:var(--n-muted);">(10초 체류 ${A.stay10sRate}%)</span></td>
+              <td><strong>${B.bounce10sRate}%</strong> <span style="color:var(--n-muted);">(10초 체류 ${B.stay10sRate}%)</span></td>
               <td><span class="n-tag ${A.sessions + B.sessions && A.bounce10sRate !== B.bounce10sRate ? "green" : ""}">${!(A.sessions + B.sessions) || A.bounce10sRate === B.bounce10sRate ? "-" : (A.bounce10sRate < B.bounce10sRate ? "A안 이탈 적음" : "B안 이탈 적음")}</span></td>
             </tr>
             <tr>
-              <td style="font-weight:700;">40% 스크롤 도달률</td>
-              <td class="wk-cur">40% 이상</td>
-              <td><strong>${A.scroll40Rate}%</strong> <span style="color:var(--n-muted);">(${A.scroll40Count}명 도달)</span></td>
-              <td><strong>${B.scroll40Rate}%</strong> <span style="color:var(--n-muted);">(${B.scroll40Count}명 도달)</span></td>
-              <td><span class="n-tag ${A.scroll40Rate !== B.scroll40Rate ? "blue" : ""}">${A.scroll40Rate === B.scroll40Rate ? "-" : (A.scroll40Rate > B.scroll40Rate ? "A안 우세" : "B안 우세")}</span></td>
+              <td style="font-weight:700;">${targetScrollMilestone}% 스크롤 도달률</td>
+              <td class="wk-cur">${targets.scroll}% 이상</td>
+              <td><strong>${aScrollTargetRate}%</strong></td>
+              <td><strong>${bScrollTargetRate}%</strong></td>
+              <td><span class="n-tag ${aScrollTargetRate !== bScrollTargetRate ? "blue" : ""}">${aScrollTargetRate === bScrollTargetRate ? "-" : (aScrollTargetRate > bScrollTargetRate ? "A안 우세" : "B안 우세")}</span></td>
             </tr>
             <tr>
               <td style="font-weight:700;">구매 CTA 클릭률</td>
-              <td class="wk-cur">18% 이상</td>
+              <td class="wk-cur">${targets.cta}% 이상</td>
               <td><strong>${A.ctaRate}%</strong> <span style="color:var(--n-muted);">(순 ${A.ctaUniqueSessions}명 · 총 ${A.ctaTotalClicks}클릭)</span></td>
               <td><strong>${B.ctaRate}%</strong> <span style="color:var(--n-muted);">(순 ${B.ctaUniqueSessions}명 · 총 ${B.ctaTotalClicks}클릭)</span></td>
               <td><span class="n-tag ${A.ctaRate !== B.ctaRate ? "red" : ""}">${A.ctaRate === B.ctaRate ? "-" : (A.ctaRate > B.ctaRate ? "🏆 A안 우세" : "🏆 B안 우세")}</span></td>
@@ -1738,52 +1718,28 @@
         </table>
       </div>
 
-      <strong style="display:block;font-size:15px;margin-bottom:8px;">2. 상세페이지 내 7개 구매 버튼(CTA) 위치별 클릭 수</strong>
-      <div class="n-table-wrap" style="margin-bottom:18px;">
-        <table class="n-table">
-          <thead>
-            <tr>
-              <th>구매 버튼 위치</th>
-              <th style="width:120px;">A안 클릭 수</th>
-              <th style="width:120px;">B안 클릭 수</th>
-              <th style="width:120px;">합계</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${ctaRows.map(r => `
-              <tr>
-                <td style="font-weight:600;">${esc(r.label)}</td>
-                <td>${r.aClicks}회</td>
-                <td>${r.bClicks}회</td>
-                <td style="font-weight:700;">${r.total}회</td>
-              </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
-
       <details class="n-toggle">
-        <summary>📈 스크롤 구간별 도달률 · 유입 썸네일별 성적표 · 구글 Looker Studio 차트 연결 펼치기</summary>
+        <summary>📊 상세 내 7개 구매 버튼 클릭수 · 유입 썸네일별 성적표 · 구글 Looker Studio 차트 펼치기</summary>
         <div class="n-toggle-body">
           <div class="n-table-wrap" style="margin-bottom:14px;">
             <table class="n-table">
               <thead>
                 <tr>
-                  <th>스크롤 깊이</th>
-                  <th>A안 도달률</th>
-                  <th>B안 도달률</th>
+                  <th>상세 내 구매 버튼 위치</th>
+                  <th style="width:110px;">A안 클릭</th>
+                  <th style="width:110px;">B안 클릭</th>
+                  <th style="width:110px;">합계</th>
                 </tr>
               </thead>
               <tbody>
-                ${[25, 40, 50, 70, 80, 100].map(m => {
-                  const aR = (A.scrollLadder?.find(x => x.milestone === m)?.rate) || 0;
-                  const bR = (B.scrollLadder?.find(x => x.milestone === m)?.rate) || 0;
-                  return `<tr ${m === 40 ? 'class="wk-cur"' : ""}>
-                    <td style="font-weight:600;">${m}% ${m === 40 ? "(4주차 기준)" : ""}</td>
-                    <td>${aR}%</td>
-                    <td>${bR}%</td>
-                  </tr>`;
-                }).join("")}
+                ${ctaRows.map(r => `
+                  <tr>
+                    <td style="font-weight:600;">${esc(r.label)}</td>
+                    <td>${r.aClicks}회</td>
+                    <td>${r.bClicks}회</td>
+                    <td style="font-weight:700;">${r.total}회</td>
+                  </tr>
+                `).join("")}
               </tbody>
             </table>
           </div>
@@ -1812,7 +1768,7 @@
                     <td>${u.scroll40Rate}%</td>
                     <td style="font-weight:700;">${u.ctaRate}% (${u.ctaCount}명)</td>
                   </tr>
-                `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--n-muted);">집계된 유입 내역이 없습니다.</td></tr>`}
+                `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--n-muted);">이 회차에 집계된 유입 내역이 없습니다.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -1832,7 +1788,20 @@
     `;
   }
 
-  function bindGa4ScoreboardEvents() {
+  function syncAbKpiCount() {
+    const doneCnt = state.abTests.filter(r => r.status === "완료").length;
+    const inProgCnt = state.abTests.filter(r => r.status === "진행중").length;
+    const kAb = state.kpis.find(k => k.id === "kpi_ab");
+    if (kAb) {
+      if (doneCnt > 0 && inProgCnt > 0) kAb.current = `완료 ${doneCnt}회 · 진행 ${inProgCnt}회`;
+      else if (doneCnt > 0) kAb.current = `${doneCnt}회 완료`;
+      else if (inProgCnt > 0) kAb.current = `${inProgCnt}회 진행중`;
+      kAb.progress = Math.min(100, Math.round(((doneCnt + inProgCnt * 0.5) / 5) * 100) || 20);
+    }
+  }
+
+  function bindGa4ScoreboardEvents(roundIdx) {
+    const roundObj = state.abTests[roundIdx] || state.abTests[0];
     const cBtn = document.getElementById("ga4ScopeCustomerBtn");
     const aBtn = document.getElementById("ga4ScopeAllBtn");
     const rBtn = document.getElementById("ga4RefreshBtn");
@@ -1849,25 +1818,25 @@
         requireUnlock(async () => {
           const d = ui.ga4Data;
           if (!d) { showToast("아직 불러온 분석 데이터가 없습니다"); return; }
-          const hasCust = (d.customer?.totalSessions || 0) > 0;
-          const sum = (ui.ga4Scope === "customer" || (ui.ga4Scope === "auto" && hasCust)) ? d.customer : d.all;
+          const pkg = (d.rounds && d.rounds[roundObj.id]) ? d.rounds[roundObj.id] : d;
+          const hasCust = (pkg.customer?.totalSessions || 0) > 0;
+          const sum = (ui.ga4Scope === "customer" || (ui.ga4Scope === "auto" && hasCust)) ? pkg.customer : pkg.all;
           const A = sum.A;
           const B = sum.B;
-          if (A.sessions + B.sessions === 0) { showToast("반영할 방문 세션이 아직 0건입니다"); return; }
+          if (A.sessions + B.sessions === 0) { showToast("이 회차에 반영할 방문 세션이 아직 0건입니다"); return; }
 
-          if (state.abTests[0]) {
-            state.abTests[0].bounce10s = `A ${A.bounce10sRate}% / B ${B.bounce10sRate}%`;
-            state.abTests[0].scroll40 = `A ${A.scroll40Rate}% / B ${B.scroll40Rate}%`;
-            state.abTests[0].ctaRate = `A ${A.ctaRate}% / B ${B.ctaRate}%`;
-          }
+          roundObj.bounce10s = `A ${A.bounce10sRate}% / B ${B.bounce10sRate}%`;
+          roundObj.scroll40 = `A ${A.scroll40Rate}% / B ${B.scroll40Rate}%`;
+          roundObj.ctaRate = `A ${A.ctaRate}% / B ${B.ctaRate}%`;
+
           const kBounce = state.kpis.find(k => k.id === "kpi_bounce");
           const kScroll = state.kpis.find(k => k.id === "kpi_scroll");
           const kCta = state.kpis.find(k => k.id === "kpi_cta");
-          if (kBounce) kBounce.current = `A ${A.bounce10sRate}% · B ${B.bounce10sRate}%`;
-          if (kScroll) kScroll.current = `A ${A.scroll40Rate}% · B ${B.scroll40Rate}%`;
-          if (kCta) kCta.current = `A ${A.ctaRate}% · B ${B.ctaRate}%`;
+          if (kBounce) kBounce.current = `[${roundObj.shortTab.slice(0, 2)}] A ${A.bounce10sRate}% · B ${B.bounce10sRate}%`;
+          if (kScroll) kScroll.current = `[${roundObj.shortTab.slice(0, 2)}] A ${A.scroll40Rate}% · B ${B.scroll40Rate}%`;
+          if (kCta) kCta.current = `[${roundObj.shortTab.slice(0, 2)}] A ${A.ctaRate}% · B ${B.ctaRate}%`;
 
-          addLog(`실시간 GA4 분석 수치를 1차 A/B 기록표 및 누적 KPI 표에 반영`);
+          addLog(`${roundObj.shortTab} 실시간 GA4 수치를 회차 기록 및 홈 KPI 표에 저장`);
           render();
           await persistState(false);
         });
@@ -1881,10 +1850,10 @@
             const r = await fetch("/api/events", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ action: "reset_team_test" })
+              body: JSON.stringify({ action: "reset_team_test", round: roundObj.id })
             });
             if (r.ok) {
-              showToast("🧹 팀원 테스트(team_test) 데이터만 깔끔하게 비웠습니다");
+              showToast(`🧹 ${roundObj.shortTab} 팀 테스트 데이터만 초기화했습니다`);
               await loadLiveAnalytics(false);
             }
           } catch {}
@@ -1905,16 +1874,117 @@
     }
   }
 
-  function buildUtmUrl(thumbId, variantOverride, source, isTeamTest) {
+  function buildUtmUrl(thumbId, variantOverride, source, isTeamTest, roundObj) {
     const thumb = SEED.thumbnails.find(t => t.id === thumbId);
     const v = variantOverride || (thumb ? thumb.matchVariant : "a");
-    const base = `${SEED.abBaseUrl}/${v}`;
+    const rObj = roundObj || state.abTests[0];
+    const campaign = rObj?.campaignKey || "ab_round1";
+    const rawBase = v === "b" ? (rObj?.urlB || `${SEED.abBaseUrl}/b`) : (rObj?.urlA || `${SEED.abBaseUrl}/a`);
+    const sep = rawBase.includes("?") ? "&" : "?";
     if (isTeamTest) {
-      return `${base}?utm_source=team_test&utm_medium=internal_qa&utm_campaign=${encodeURIComponent(ui.utmCampaign)}&utm_content=${encodeURIComponent(thumb ? thumb.utmContent : "direct_" + v)}&debug=1`;
+      return `${rawBase}${sep}utm_source=team_test&utm_medium=internal_qa&utm_campaign=${encodeURIComponent(campaign)}&utm_content=${encodeURIComponent(thumb ? thumb.utmContent : "direct_" + v)}&debug=1`;
     }
     const medium = source === "meta_ig" ? "paid_social_3x4" : "organic_share";
     const content = thumb ? thumb.utmContent : `direct_variant_${v}`;
-    return `${base}?utm_source=${encodeURIComponent(source)}&utm_medium=${medium}&utm_campaign=${encodeURIComponent(ui.utmCampaign)}&utm_content=${encodeURIComponent(content)}`;
+    return `${rawBase}${sep}utm_source=${encodeURIComponent(source)}&utm_medium=${medium}&utm_campaign=${encodeURIComponent(campaign)}&utm_content=${encodeURIComponent(content)}`;
+  }
+
+  function openEditAbRoundModal(roundIdx) {
+    requireUnlock(() => {
+      const r = state.abTests[roundIdx];
+      if (!r) return;
+      openModal(`
+        <div style="width:min(580px, 88vw);">
+          <h3 style="margin:0 0 8px;">✏️ ${esc(r.round)} 설정 · 시안 링크 · 승자 결론 수정</h3>
+          <p style="margin:0 0 12px;font-size:12.3px;color:var(--n-muted);">각 회차(1~5차)의 실험 가설, A/B 배포 주소, 진행 상태, 승자 결론을 독립적으로 저장합니다.</p>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div style="display:grid;grid-template-columns:140px 1fr;gap:8px;">
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">진행 상태</label>
+                <select class="inp" id="abrStatus">
+                  ${["예정", "진행중", "완료"].map(s => `<option value="${s}" ${r.status === s ? "selected" : ""}>${s}</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">실험 가설 (A안 vs B안 비교 변수)</label>
+                <input class="inp" id="abrVar" value="${esc(r.variable)}" />
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;">
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">A안 이름</label>
+                <input class="inp" id="abrLabelA" value="${esc(r.labelA || "A안")}" />
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">A안 배포 URL</label>
+                <input class="inp" id="abrUrlA" value="${esc(r.urlA || "")}" placeholder="https://..." />
+              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">A안 한 줄 설명</label>
+              <input class="inp" id="abrDescA" value="${esc(r.descA || "")}" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;">
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">B안 이름</label>
+                <input class="inp" id="abrLabelB" value="${esc(r.labelB || "B안")}" />
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">B안 배포 URL</label>
+                <input class="inp" id="abrUrlB" value="${esc(r.urlB || "")}" placeholder="https://..." />
+              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">B안 한 줄 설명</label>
+              <input class="inp" id="abrDescB" value="${esc(r.descB || "")}" />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">10초 이탈률 기록</label>
+                <input class="inp" id="abrBounce" value="${esc(r.bounce10s || "")}" />
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">스크롤 도달률 기록</label>
+                <input class="inp" id="abrScroll" value="${esc(r.scroll40 || "")}" />
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">구매 CTA 클릭률 기록</label>
+                <input class="inp" id="abrCta" value="${esc(r.ctaRate || "")}" />
+              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">승자 결론 / 다음 회차 반영 메모</label>
+              <input class="inp" id="abrWinner" value="${esc(r.winner || r.memo || "")}" placeholder="예: B안 구매 클릭률 21.4%로 승리 → 2차 메인 베이스로 확정" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+            <button class="n-btn" onclick="window.closeHubModal()">취소</button>
+            <button class="n-btn n-btn-primary" id="abrSaveBtn">회차 저장</button>
+          </div>
+        </div>
+      `);
+
+      document.getElementById("abrSaveBtn").onclick = async () => {
+        r.status = document.getElementById("abrStatus").value;
+        r.variable = document.getElementById("abrVar").value.trim();
+        r.labelA = document.getElementById("abrLabelA").value.trim() || "A안";
+        r.urlA = document.getElementById("abrUrlA").value.trim();
+        r.descA = document.getElementById("abrDescA").value.trim();
+        r.labelB = document.getElementById("abrLabelB").value.trim() || "B안";
+        r.urlB = document.getElementById("abrUrlB").value.trim();
+        r.descB = document.getElementById("abrDescB").value.trim();
+        r.bounce10s = document.getElementById("abrBounce").value.trim();
+        r.scroll40 = document.getElementById("abrScroll").value.trim();
+        r.ctaRate = document.getElementById("abrCta").value.trim();
+        r.winner = document.getElementById("abrWinner").value.trim();
+        r.memo = r.winner;
+        syncAbKpiCount();
+        addLog(`A/B 테스트 ${r.shortTab} 설정·결과 업데이트 (${r.status})`);
+        closeModal();
+        render();
+        await persistState(false);
+      };
+    });
   }
 
   function openAddAssetModal(assetIdx) {
@@ -1986,9 +2056,6 @@
   function renderAbTab(root) {
     const selectedThumbs = SEED.thumbnails.filter(t => t.selected);
     const candidateThumbs = SEED.thumbnails.filter(t => !t.selected);
-    const liveUtmUrl = buildUtmUrl(ui.utmThumbId, ui.utmVariant, ui.utmSource, false);
-    const testUtmUrl = buildUtmUrl(ui.utmThumbId, ui.utmVariant, ui.utmSource, true);
-
     const doneAssets = state.assets20.filter(a => a.done).length;
     const filteredAssets = state.assets20.map((a, idx) => ({ ...a, _idx: idx })).filter(a => {
       if (ui.assetFilter === "전체") return true;
@@ -1996,109 +2063,187 @@
       return (a.cat || "").includes("썸네일");
     });
 
+    const validTabs = ["overview", "r1", "r2", "r3", "r4", "r5", "thumbs", "assets"];
+    if (!validTabs.includes(ui.abSubTab)) ui.abSubTab = "r1";
+
+    const doneRoundCnt = state.abTests.filter(r => r.status === "완료").length;
+    const progRoundCnt = state.abTests.filter(r => r.status === "진행중").length;
+
     let subHtml = "";
+    const activeRoundIdx = state.abTests.findIndex(r => r.id === ui.abSubTab);
+    const roundObj = activeRoundIdx >= 0 ? state.abTests[activeRoundIdx] : null;
 
-    if (ui.abSubTab === "analytics") {
-      subHtml = renderGa4ScoreboardHtml();
-    } else if (ui.abSubTab === "links") {
+    if (ui.abSubTab === "overview") {
       subHtml = `
-        <div class="n-callout yellow">
-          <span class="n-callout-ico">💡</span>
-          <div>광고 시작 후 팀원이 직접 화면을 확인할 때는 고객 통계와 섞이지 않도록 우측 <strong>[테스트 열기 ↗]</strong> 또는 아래 <strong>[팀원 테스트용 링크 복사]</strong>를 사용해 주세요.</div>
+        <div class="n-callout yellow" style="justify-content:space-between;align-items:center;flex-wrap:wrap;">
+          <div style="display:flex;gap:10px;align-items:center;">
+            <span class="n-callout-ico">📌</span>
+            <div>
+              <strong>노션 누적 KPI 목표: 총 5회 (4주 1회 → 5주 누적 3회 → 6주 누적 4회 → 7주 최종 5회)</strong>
+              <div style="font-size:12.3px;color:var(--n-muted);">현재 완료 ${doneRoundCnt}회 · 진행중 ${progRoundCnt}회 / 각 회차를 클릭하면 해당 회차의 시안·UTM·실시간 GA4 데이터가 독립된 화면으로 열립니다.</div>
+            </div>
+          </div>
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <strong style="font-size:15px;">1. 공식 배포 중계페이지 (A안 vs B안)</strong>
-          <button class="n-btn" id="toggleIframeBtn">${ui.showAbPreview ? "모바일 미리보기 접기" : "📱 모바일 화면 미리보기"}</button>
-        </div>
-
-        <div class="n-table-wrap" style="margin-bottom:18px;">
+        <div class="n-table-wrap">
           <table class="n-table">
             <thead>
               <tr>
-                <th style="width:140px;">구분</th>
-                <th>시안 핵심 컨셉</th>
-                <th style="width:170px;">매칭 선정 썸네일</th>
-                <th style="width:270px;">바로가기 · 복사</th>
+                <th style="width:140px;">회차 · 주차</th>
+                <th style="width:76px;">상태</th>
+                <th>실험 가설 (A안 vs B안)</th>
+                <th style="width:130px;">10초 이탈률</th>
+                <th style="width:130px;">스크롤 도달률</th>
+                <th style="width:130px;">구매 CTA 클릭률</th>
+                <th>승자 결론 · 메모</th>
+                <th style="width:115px;text-align:center;">열기 · 수정</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.abTests.map((row, idx) => {
+                const stClass = row.status === "완료" ? "green" : (row.status === "진행중" ? "red" : "gray");
+                return `
+                  <tr>
+                    <td style="font-weight:700;">${esc(row.round)}</td>
+                    <td><span class="n-tag ${stClass}">${esc(row.status || "예정")}</span></td>
+                    <td>${esc(row.variable)}</td>
+                    <td>${esc(row.bounce10s)}</td>
+                    <td>${esc(row.scroll40)}</td>
+                    <td style="font-weight:600;">${esc(row.ctaRate)}</td>
+                    <td style="color:var(--n-muted);font-size:12.2px;">${esc(row.winner || row.memo || "")}</td>
+                    <td style="text-align:center;white-space:nowrap;">
+                      <button class="n-btn n-btn-primary" data-goto-round="${esc(row.id)}" style="padding:3px 8px;font-size:11.5px;">보기 →</button>
+                      <button class="n-btn" data-edit-round="${idx}" style="padding:3px 7px;font-size:11px;">수정</button>
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (roundObj) {
+      const stClass = roundObj.status === "완료" ? "green" : (roundObj.status === "진행중" ? "red" : "gray");
+      const liveUtmUrl = buildUtmUrl(ui.utmThumbId, ui.utmVariant, ui.utmSource, false, roundObj);
+      const testUtmUrl = buildUtmUrl(ui.utmThumbId, ui.utmVariant, ui.utmSource, true, roundObj);
+      const testUrlA = roundObj.urlA ? `${roundObj.urlA}${roundObj.urlA.includes("?") ? "&" : "?"}utm_source=team_test&utm_campaign=${roundObj.campaignKey}&debug=1` : "";
+      const testUrlB = roundObj.urlB ? `${roundObj.urlB}${roundObj.urlB.includes("?") ? "&" : "?"}utm_source=team_test&utm_campaign=${roundObj.campaignKey}&debug=1` : "";
+
+      subHtml = `
+        <div class="n-callout yellow" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap;">
+          <div style="display:flex;gap:10px;align-items:flex-start;max-width:760px;">
+            <span class="n-callout-ico">🧪</span>
+            <div>
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap;">
+                <span class="n-tag ${stClass}">${esc(roundObj.status || "예정")}</span>
+                <strong style="font-size:13.5px;">${esc(roundObj.round)}</strong>
+                <span style="font-size:11.5px;color:var(--n-muted);">· 분리 추적 태그: <code>utm_campaign=${esc(roundObj.campaignKey)}</code></span>
+              </div>
+              <div style="font-weight:700;margin-bottom:2px;">가설: ${esc(roundObj.variable)}</div>
+              <div style="font-size:12.5px;color:var(--n-muted);">결론/메모: ${esc(roundObj.winner || roundObj.memo || "-")}</div>
+            </div>
+          </div>
+          <button class="n-btn" id="editCurrentRoundBtn">✏️ 이 회차 설정 · URL · 승자 수정</button>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:15px;">1. ${esc(roundObj.shortTab)} 시안 바로가기 (A안 vs B안)</strong>
+          ${(roundObj.urlA && roundObj.urlB) ? `<button class="n-btn" id="toggleIframeBtn">${ui.showAbPreview ? "모바일 미리보기 접기" : "📱 모바일 화면 미리보기"}</button>` : ""}
+        </div>
+
+        <div class="n-table-wrap" style="margin-bottom:12px;">
+          <table class="n-table">
+            <thead>
+              <tr>
+                <th style="width:190px;">시안 구분</th>
+                <th>핵심 구성 · 차이점</th>
+                <th style="width:270px;">시안 열기 · 링크 복사</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><span class="n-tag red">A안 · 제품 장점 (/a)</span></td>
-                <td><strong>70g 안에 담은 확실한 시원함</strong> <span style="color:var(--n-muted);">— 초경량 착용감 + 1단계 강도 반전 후기(★4.78)</span></td>
-                <td>장점 1 (부장님은 모릅니다)</td>
+                <td><span class="n-tag red">${esc(roundObj.labelA || "A안")}</span></td>
+                <td>${esc(roundObj.descA || "-")}</td>
                 <td>
-                  <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                    <a class="n-btn n-btn-primary" href="${esc(SEED.abBaseUrl)}/a" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;">공식 열기 ↗</a>
-                    <a class="n-btn" href="${esc(SEED.abBaseUrl)}/a?utm_source=team_test&debug=1" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;">테스트 열기 ↗</a>
-                    <button class="n-btn" onclick="window.copyText('${esc(SEED.abBaseUrl)}/a', 'A안 URL 복사')" style="padding:3px 8px;font-size:11.8px;">URL 복사</button>
-                  </div>
+                  ${roundObj.urlA ? `
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                      <a class="n-btn n-btn-primary" href="${esc(roundObj.urlA)}" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;">공식 열기 ↗</a>
+                      <a class="n-btn" href="${esc(testUrlA)}" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;">테스트 열기 ↗</a>
+                      <button class="n-btn" onclick="window.copyText('${esc(roundObj.urlA)}', 'A안 URL 복사')" style="padding:3px 8px;font-size:11.8px;">URL 복사</button>
+                    </div>
+                  ` : `<button class="n-btn" id="regUrlABtn" style="padding:3px 9px;font-size:11.8px;">+ A안 배포 URL 등록</button>`}
                 </td>
               </tr>
               <tr>
-                <td><span class="n-tag blue">B안 · 브랜드 신뢰 (/b)</span></td>
-                <td><strong>80년 안마의자 명가 코지마 EMS</strong> <span style="color:var(--n-muted);">— 고객충성도 9년 연속 1위 브랜드 신뢰 전진 배치</span></td>
-                <td>신뢰 2 (안마의자의 코지마)</td>
+                <td><span class="n-tag blue">${esc(roundObj.labelB || "B안")}</span></td>
+                <td>${esc(roundObj.descB || "-")}</td>
                 <td>
-                  <div style="display:flex;gap:5px;flex-wrap:wrap;">
-                    <a class="n-btn n-btn-primary" href="${esc(SEED.abBaseUrl)}/b" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;">공식 열기 ↗</a>
-                    <a class="n-btn" href="${esc(SEED.abBaseUrl)}/b?utm_source=team_test&debug=1" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;">테스트 열기 ↗</a>
-                    <button class="n-btn" onclick="window.copyText('${esc(SEED.abBaseUrl)}/b', 'B안 URL 복사')" style="padding:3px 8px;font-size:11.8px;">URL 복사</button>
-                  </div>
+                  ${roundObj.urlB ? `
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                      <a class="n-btn n-btn-primary" href="${esc(roundObj.urlB)}" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;">공식 열기 ↗</a>
+                      <a class="n-btn" href="${esc(testUrlB)}" target="_blank" rel="noopener" style="padding:3px 8px;font-size:11.8px;">테스트 열기 ↗</a>
+                      <button class="n-btn" onclick="window.copyText('${esc(roundObj.urlB)}', 'B안 URL 복사')" style="padding:3px 8px;font-size:11.8px;">URL 복사</button>
+                    </div>
+                  ` : `<button class="n-btn" id="regUrlBBtn" style="padding:3px 9px;font-size:11.8px;">+ B안 배포 URL 등록</button>`}
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        ${ui.showAbPreview ? `
-          <div class="grid-2" style="margin-bottom:18px;">
+        ${(ui.showAbPreview && roundObj.urlA && roundObj.urlB) ? `
+          <div class="grid-2" style="margin-bottom:14px;">
             <div>
-              <div style="font-size:12px;font-weight:700;margin-bottom:4px;">A안 (/a) 모바일 미리보기</div>
-              <div class="ab-iframe-wrap"><iframe src="${esc(SEED.abBaseUrl)}/a?utm_source=team_test" loading="lazy" title="A안"></iframe></div>
+              <div style="font-size:12px;font-weight:700;margin-bottom:4px;">${esc(roundObj.labelA)}</div>
+              <div class="ab-iframe-wrap"><iframe src="${esc(testUrlA)}" loading="lazy" title="A안"></iframe></div>
             </div>
             <div>
-              <div style="font-size:12px;font-weight:700;margin-bottom:4px;">B안 (/b) 모바일 미리보기</div>
-              <div class="ab-iframe-wrap"><iframe src="${esc(SEED.abBaseUrl)}/b?utm_source=team_test" loading="lazy" title="B안"></iframe></div>
+              <div style="font-size:12px;font-weight:700;margin-bottom:4px;">${esc(roundObj.labelB)}</div>
+              <div class="ab-iframe-wrap"><iframe src="${esc(testUrlB)}" loading="lazy" title="B안"></iframe></div>
             </div>
           </div>
         ` : ""}
 
-        <strong style="display:block;font-size:15px;margin-bottom:8px;">2. 광고 · 배포용 UTM 추적 링크 생성기</strong>
-        <div class="n-card">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
-            <div>
-              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">유입 썸네일 선택</label>
-              <select class="inp" id="utmThumbSel">
-                ${SEED.thumbnails.map(t => `<option value="${esc(t.id)}" ${ui.utmThumbId === t.id ? "selected" : ""}>${t.selected ? "⭐ " : ""}${esc(t.code)} — ${esc(t.title.slice(0, 18))}</option>`).join("")}
-                <option value="direct_none" ${ui.utmThumbId === "direct_none" ? "selected" : ""}>직접 배포 (썸네일 미지정)</option>
-              </select>
+        <details class="n-toggle" ${roundObj.id === "r1" ? "open" : ""}>
+          <summary>🔗 ${esc(roundObj.shortTab)} 전용 UTM 추적 링크 복사기 (${esc(roundObj.campaignKey)} 자동 적용)</summary>
+          <div class="n-toggle-body">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;">
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">유입 썸네일 선택</label>
+                <select class="inp" id="utmThumbSel">
+                  ${SEED.thumbnails.map(t => `<option value="${esc(t.id)}" ${ui.utmThumbId === t.id ? "selected" : ""}>${t.selected ? "⭐ " : ""}${esc(t.code)} — ${esc(t.title.slice(0, 18))}</option>`).join("")}
+                  <option value="direct_none" ${ui.utmThumbId === "direct_none" ? "selected" : ""}>직접 배포 (썸네일 미지정)</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">도착 시안</label>
+                <select class="inp" id="utmVariantSel">
+                  <option value="a" ${ui.utmVariant === "a" ? "selected" : ""}>${esc(roundObj.labelA || "A안")}</option>
+                  <option value="b" ${ui.utmVariant === "b" ? "selected" : ""}>${esc(roundObj.labelB || "B안")}</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">배포 채널</label>
+                <select class="inp" id="utmSourceSel">
+                  <option value="meta_ig" ${ui.utmSource === "meta_ig" ? "selected" : ""}>meta_ig (인스타·메타)</option>
+                  <option value="organic" ${ui.utmSource === "organic" ? "selected" : ""}>organic (오가닉·커뮤니티)</option>
+                  <option value="kakao" ${ui.utmSource === "kakao" ? "selected" : ""}>kakao (카카오톡)</option>
+                  <option value="naver" ${ui.utmSource === "naver" ? "selected" : ""}>naver (네이버 블로그·카페)</option>
+                </select>
+              </div>
             </div>
-            <div>
-              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">도착 시안 (자동 매칭)</label>
-              <select class="inp" id="utmVariantSel">
-                <option value="a" ${ui.utmVariant === "a" ? "selected" : ""}>A안 (/a · 제품 장점 강조)</option>
-                <option value="b" ${ui.utmVariant === "b" ? "selected" : ""}>B안 (/b · 80년 신뢰 강조)</option>
-              </select>
-            </div>
-            <div>
-              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">배포 채널</label>
-              <select class="inp" id="utmSourceSel">
-                <option value="meta_ig" ${ui.utmSource === "meta_ig" ? "selected" : ""}>meta_ig (인스타·메타)</option>
-                <option value="organic" ${ui.utmSource === "organic" ? "selected" : ""}>organic (오가닉·커뮤니티)</option>
-                <option value="kakao" ${ui.utmSource === "kakao" ? "selected" : ""}>kakao (카카오톡)</option>
-                <option value="naver" ${ui.utmSource === "naver" ? "selected" : ""}>naver (네이버 블로그·카페)</option>
-              </select>
+            <div class="utm-url-preview">${esc(liveUtmUrl)}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="n-btn n-btn-primary" id="copyLiveUtmBtn">📋 실제 광고·배포용 링크 복사</button>
+              <button class="n-btn" id="copyTestUtmBtn">🛠️ 팀원 테스트용 링크 복사 (team_test 분리)</button>
             </div>
           </div>
-          <div class="utm-url-preview">${esc(liveUtmUrl)}</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="n-btn n-btn-primary" id="copyLiveUtmBtn">📋 실제 광고·배포용 링크 복사</button>
-            <button class="n-btn" id="copyTestUtmBtn">🛠️ 팀원 테스트용 링크 복사 (?utm_source=team_test)</button>
-          </div>
-        </div>
+        </details>
+
+        ${renderGa4ScoreboardHtml(roundObj)}
       `;
     } else if (ui.abSubTab === "thumbs") {
+      const r1 = state.abTests[0];
       subHtml = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
           <strong style="font-size:15px;">⭐ 12/30 팀 투표 최종 선정안 (2종 · 1080 × 1440px)</strong>
@@ -2106,7 +2251,7 @@
         </div>
         <div class="thumb-grid-2">
           ${selectedThumbs.map(t => {
-            const matchedUrl = buildUtmUrl(t.id, t.matchVariant, "meta_ig", false);
+            const matchedUrl = buildUtmUrl(t.id, t.matchVariant, "meta_ig", false, r1);
             return `
               <div class="thumb-card">
                 <img class="thumb-img-3x4" src="${esc(t.img)}" alt="${esc(t.title)}" onclick="window.zoomImage('${esc(t.img)}', '${esc(t.code)} — ${esc(t.title)}')" />
@@ -2118,7 +2263,7 @@
                   <strong style="font-size:13.8px;">${esc(t.title)}</strong>
                   <div style="font-size:12px;color:var(--n-muted);">${esc(t.memo)}</div>
                   <div style="display:flex;gap:6px;margin-top:auto;padding-top:6px;">
-                    <button class="n-btn n-btn-primary" style="font-size:12px;padding:4px 9px;" onclick="window.copyText('${esc(matchedUrl)}', '${esc(t.code)} UTM 복사')">UTM 링크 복사</button>
+                    <button class="n-btn n-btn-primary" style="font-size:12px;padding:4px 9px;" onclick="window.copyText('${esc(matchedUrl)}', '${esc(t.code)} 1차 UTM 복사')">1차 UTM 복사</button>
                     <a class="n-btn" style="font-size:12px;padding:4px 9px;" href="${esc(t.figmaNodeUrl)}" target="_blank" rel="noopener">피그마 ↗</a>
                   </div>
                 </div>
@@ -2127,10 +2272,11 @@
           }).join("")}
         </div>
 
-        <strong style="display:block;font-size:15px;margin-bottom:10px;">후보 시안 아카이브 (4종 · 1080 × 1440px — 추후 썸네일 A/B 활용 가능)</strong>
+        <strong style="display:block;font-size:15px;margin-bottom:10px;">후보 시안 아카이브 (4종 · 1080 × 1440px — 3차 썸네일 A/B 테스트 활용 가능)</strong>
         <div class="thumb-grid-4">
           ${candidateThumbs.map(t => {
-            const matchedUrl = buildUtmUrl(t.id, t.matchVariant, "meta_ig", false);
+            const r3 = state.abTests[2] || r1;
+            const matchedUrl = buildUtmUrl(t.id, t.matchVariant, "meta_ig", false, r3);
             return `
               <div class="thumb-card">
                 <img class="thumb-img-3x4" src="${esc(t.img)}" alt="${esc(t.title)}" onclick="window.zoomImage('${esc(t.img)}', '${esc(t.code)} — ${esc(t.title)}')" />
@@ -2161,7 +2307,7 @@
           <button class="n-btn n-btn-primary" id="addAssetBtn">+ 소재 항목 추가</button>
         </div>
 
-        <div class="n-table-wrap" style="margin-bottom:24px;">
+        <div class="n-table-wrap">
           <table class="n-table">
             <thead>
               <tr>
@@ -2189,55 +2335,24 @@
             </tbody>
           </table>
         </div>
-
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <strong style="font-size:15px;">📈 A/B 테스트 1~5차 실행 계획 & 결과 기록표</strong>
-          <button class="n-btn" id="unlockAbTableBtn">${ui.unlocked ? "✅ 표 직접 수정 가능" : "✏️ 결과 기록 (0129)"}</button>
-        </div>
-
-        <div class="n-table-wrap">
-          <table class="n-table">
-            <thead>
-              <tr>
-                <th style="width:125px;">회차</th>
-                <th>실험 변수 (A vs B 가설)</th>
-                <th style="width:180px;">유입 매칭 경로</th>
-                <th style="width:105px;">10초 이탈률</th>
-                <th style="width:105px;">스크롤 도달률</th>
-                <th style="width:105px;">구매 CTA</th>
-                <th>결과 메모</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${state.abTests.map((row, idx) => `
-                <tr>
-                  <td style="font-weight:700;">${esc(row.round)}</td>
-                  <td>${ui.unlocked ? `<input class="inp" data-ab-field="variable" data-ab-idx="${idx}" value="${esc(row.variable)}" />` : esc(row.variable)}</td>
-                  <td style="font-size:12px;">${ui.unlocked ? `<input class="inp" data-ab-field="channel" data-ab-idx="${idx}" value="${esc(row.channel)}" />` : esc(row.channel)}</td>
-                  <td>${ui.unlocked ? `<input class="inp" data-ab-field="bounce10s" data-ab-idx="${idx}" value="${esc(row.bounce10s)}" />` : esc(row.bounce10s)}</td>
-                  <td>${ui.unlocked ? `<input class="inp" data-ab-field="scroll40" data-ab-idx="${idx}" value="${esc(row.scroll40)}" />` : esc(row.scroll40)}</td>
-                  <td>${ui.unlocked ? `<input class="inp" data-ab-field="ctaRate" data-ab-idx="${idx}" value="${esc(row.ctaRate)}" />` : esc(row.ctaRate)}</td>
-                  <td style="color:var(--n-muted);">${ui.unlocked ? `<input class="inp" data-ab-field="memo" data-ab-idx="${idx}" value="${esc(row.memo)}" />` : esc(row.memo)}</td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
       `;
     }
 
     root.innerHTML = `
       <div class="n-page-header">
         <span class="n-page-icon">🧪</span>
-        <h1 class="n-page-title">A/B 테스트 · 소재 20건</h1>
-        <p class="n-page-desc">4주차 1차 A/B 목표: <strong>[A안: 제품 장점 강조]</strong> vs <strong>[B안: 80년 코지마 신뢰 강조]</strong> 승자 검증 · 아래 탭을 눌러 필요한 보기만 깔끔하게 확인하세요.</p>
+        <h1 class="n-page-title">A/B 테스트 (1~5차) · 소재 20건</h1>
+        <p class="n-page-desc">노션 최종 목표 <strong>총 5회</strong> (4주 1차 → 5주 2·3차 → 6주 4차 → 7주 5차) · 각 회차 탭마다 시안 링크, UTM, 실시간 GA4 집계가 독립적으로 관리됩니다.</p>
       </div>
 
       <div class="n-db-tabs">
-        <button class="n-db-tab ${ui.abSubTab === "analytics" ? "active" : ""}" data-ab-sub="analytics">📊 실시간 GA4 분석</button>
-        <button class="n-db-tab ${ui.abSubTab === "links" ? "active" : ""}" data-ab-sub="links">🚀 시안 · UTM 링크 복사</button>
-        <button class="n-db-tab ${ui.abSubTab === "thumbs" ? "active" : ""}" data-ab-sub="thumbs">🖼️ 썸네일 갤러리 (6종)</button>
-        <button class="n-db-tab ${ui.abSubTab === "assets" ? "active" : ""}" data-ab-sub="assets">✅ 개선 소재 (${doneAssets}/${state.assets20.length}) · 회차 기록</button>
+        <button class="n-db-tab ${ui.abSubTab === "overview" ? "active" : ""}" data-ab-sub="overview">📋 1~5차 전체 요약</button>
+        ${state.abTests.map(r => {
+          const ico = r.status === "완료" ? "✅ " : (r.status === "진행중" ? "🟢 " : "");
+          return `<button class="n-db-tab ${ui.abSubTab === r.id ? "active" : ""}" data-ab-sub="${esc(r.id)}">${ico}${esc(r.shortTab)}</button>`;
+        }).join("")}
+        <button class="n-db-tab ${ui.abSubTab === "thumbs" ? "active" : ""}" data-ab-sub="thumbs">🖼️ 썸네일 6종</button>
+        <button class="n-db-tab ${ui.abSubTab === "assets" ? "active" : ""}" data-ab-sub="assets">✅ 소재 (${doneAssets}/${state.assets20.length})</button>
       </div>
 
       ${subHtml}
@@ -2247,15 +2362,31 @@
       btn.onclick = () => {
         ui.abSubTab = btn.dataset.abSub;
         render();
-        if (ui.abSubTab === "analytics") loadLiveAnalytics(false);
+        if (ui.abSubTab.startsWith("r")) loadLiveAnalytics(false);
       };
     });
 
-    if (ui.abSubTab === "analytics") {
-      bindGa4ScoreboardEvents();
-    } else if (ui.abSubTab === "links") {
+    if (ui.abSubTab === "overview") {
+      root.querySelectorAll("[data-goto-round]").forEach(btn => {
+        btn.onclick = () => { ui.abSubTab = btn.dataset.gotoRound; render(); loadLiveAnalytics(false); };
+      });
+      root.querySelectorAll("[data-edit-round]").forEach(btn => {
+        btn.onclick = () => openEditAbRoundModal(Number(btn.dataset.editRound));
+      });
+    } else if (roundObj) {
+      bindGa4ScoreboardEvents(activeRoundIdx);
+      const editRBtn = document.getElementById("editCurrentRoundBtn");
+      if (editRBtn) editRBtn.onclick = () => openEditAbRoundModal(activeRoundIdx);
+      const regA = document.getElementById("regUrlABtn");
+      if (regA) regA.onclick = () => openEditAbRoundModal(activeRoundIdx);
+      const regB = document.getElementById("regUrlBBtn");
+      if (regB) regB.onclick = () => openEditAbRoundModal(activeRoundIdx);
+
       const tBtn = document.getElementById("toggleIframeBtn");
       if (tBtn) tBtn.onclick = () => { ui.showAbPreview = !ui.showAbPreview; render(); };
+
+      const liveUtmUrl = buildUtmUrl(ui.utmThumbId, ui.utmVariant, ui.utmSource, false, roundObj);
+      const testUtmUrl = buildUtmUrl(ui.utmThumbId, ui.utmVariant, ui.utmSource, true, roundObj);
       document.getElementById("utmThumbSel").onchange = e => {
         ui.utmThumbId = e.target.value;
         const found = SEED.thumbnails.find(t => t.id === ui.utmThumbId);
@@ -2264,8 +2395,8 @@
       };
       document.getElementById("utmVariantSel").onchange = e => { ui.utmVariant = e.target.value; render(); };
       document.getElementById("utmSourceSel").onchange = e => { ui.utmSource = e.target.value; render(); };
-      document.getElementById("copyLiveUtmBtn").onclick = () => window.copyText(liveUtmUrl, "실제 광고·배포용 UTM 링크 복사");
-      document.getElementById("copyTestUtmBtn").onclick = () => window.copyText(testUtmUrl, "팀원 테스트용 링크 복사");
+      document.getElementById("copyLiveUtmBtn").onclick = () => window.copyText(liveUtmUrl, `${roundObj.shortTab} 광고·배포용 UTM 복사`);
+      document.getElementById("copyTestUtmBtn").onclick = () => window.copyText(testUtmUrl, `${roundObj.shortTab} 팀 테스트용 링크 복사`);
     } else if (ui.abSubTab === "assets") {
       document.getElementById("addAssetBtn").onclick = () => openAddAssetModal(null);
       root.querySelectorAll("[data-asset-tab]").forEach(btn => {
@@ -2283,19 +2414,6 @@
       });
       root.querySelectorAll("[data-edit-asset]").forEach(btn => {
         btn.onclick = () => openAddAssetModal(Number(btn.dataset.editAsset));
-      });
-      document.getElementById("unlockAbTableBtn").onclick = () => {
-        if (!ui.unlocked) requireUnlock(() => render());
-        else persistState(false);
-      };
-      root.querySelectorAll("[data-ab-field]").forEach(inp => {
-        inp.onchange = () => {
-          const idx = Number(inp.dataset.abIdx);
-          const field = inp.dataset.abField;
-          state.abTests[idx][field] = inp.value;
-          addLog(`A/B 테스트 ${state.abTests[idx].round} 기록 업데이트`);
-          persistState(true);
-        };
       });
     }
   }
