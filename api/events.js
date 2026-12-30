@@ -1,112 +1,349 @@
 let memEvents = [];
-const PREFIX = "t1-hub-events-";
+const SNAP_PREFIX = "t1-ev2-snap-";
+const CHUNK_PREFIX = "t1-ev2-chunk-";
+const ALL_PREFIX = "t1-ev2-";
 
-function summarize(events) {
-  const byVariant = {};
+const CTA_LABELS = {
+  review_basic: "① 리뷰 직후 구매 CTA (s03)",
+  recommend_basic: "② 추천대상 직후 구매 CTA (s09)",
+  point_basic: "③ 특장점 직후 구매 CTA (s13)",
+  refill_gelpad: "④ 리필 겔패드 추가구매 CTA (s14)",
+  pick_basic: "⑤ 비교표 본품 구매 CTA (s17)",
+  pick_mini: "⑥ 비교표 미니 구매 CTA (s17)",
+  sticky_basic: "⑦ 하단 고정 구매 바 (상시)"
+};
+
+function normalizeVariant(raw) {
+  const s = String(raw || "").toLowerCase();
+  if (s.startsWith("b") || s.includes("trust") || s.includes("chair")) return "B";
+  return "A";
+}
+
+function isTeamTestEvent(ev) {
+  const src = String(ev.utm_source || "").toLowerCase();
+  return src === "team_test" || Boolean(ev.is_debug);
+}
+
+function buildSummary(events) {
+  const mkBucket = v => ({
+    variant: v,
+    sessions: new Set(),
+    visitors: new Set(),
+    engaged10s: new Set(),
+    bounced10s: new Set(),
+    scrollDepths: { 25: new Set(), 40: new Set(), 50: new Set(), 70: new Set(), 80: new Set(), 100: new Set() },
+    ctaSessions: new Set(),
+    ctaTotalClicks: 0,
+    ctas: {},
+    videoClicks: 0,
+    staySum: 0,
+    stayCount: 0,
+    sections: {}
+  });
+
+  const buckets = { A: mkBucket("A"), B: mkBucket("B") };
+  const utmMap = {};
+
   for (const ev of events) {
-    const v = ev.variant || "master";
-    if (!byVariant[v]) {
-      byVariant[v] = { variant: v, sessions: new Set(), engaged: new Set(), ctaSessions: new Set(), ctaClicks: 0, sections: {}, ctas: {} };
+    if (!ev || !ev.event) continue;
+    const v = normalizeVariant(ev.ab_variant || ev.variant);
+    const b = buckets[v];
+    const sid = ev.session_id || `${v}_${ev.visitor_id || "anon"}_${String(ev.ts || "").slice(0, 15)}`;
+    const vid = ev.visitor_id || sid;
+
+    b.sessions.add(sid);
+    b.visitors.add(vid);
+
+    const utmKey = `${v}::${ev.utm_content || (v === "A" ? "direct_a" : "direct_b")}::${ev.utm_source || "(direct)"}`;
+    if (!utmMap[utmKey]) {
+      utmMap[utmKey] = {
+        variant: v,
+        utm_content: ev.utm_content || (v === "A" ? "direct_a" : "direct_b"),
+        utm_source: ev.utm_source || "(direct)",
+        sessions: new Set(),
+        engaged10s: new Set(),
+        scroll40: new Set(),
+        ctaSessions: new Set()
+      };
     }
-    const b = byVariant[v];
-    const sid = ev.session_id || ("anon_" + ev.ts);
-    if (ev.event === "bridge_page_view") b.sessions.add(sid);
-    if (ev.event === "engaged_10s") { b.sessions.add(sid); b.engaged.add(sid); }
-    if (ev.event === "section_view") {
-      b.sessions.add(sid);
-      const k = ev.section_id || "unknown";
-      if (!b.sections[k]) b.sections[k] = { id: k, name: ev.section_name || k, sessions: new Set() };
-      b.sections[k].sessions.add(sid);
-    }
-    if (ev.event === "cta_click") {
-      b.sessions.add(sid);
+    const u = utmMap[utmKey];
+    u.sessions.add(sid);
+
+    if (ev.event === "engaged_10s") {
+      b.engaged10s.add(sid);
+      u.engaged10s.add(sid);
+    } else if (ev.event === "bounce_under_10s") {
+      b.bounced10s.add(sid);
+    } else if (ev.event === "scroll_depth") {
+      const pct = Number(ev.percent_scrolled) || 0;
+      [25, 40, 50, 70, 80, 100].forEach(m => {
+        if (pct >= m) b.scrollDepths[m].add(sid);
+      });
+      if (pct >= 40) u.scroll40.add(sid);
+    } else if (ev.event === "section_view" && ev.section_id) {
+      const secId = ev.section_id;
+      if (!b.sections[secId]) {
+        b.sections[secId] = { id: secId, name: ev.section_name || secId, sessions: new Set() };
+      }
+      b.sections[secId].sessions.add(sid);
+    } else if (ev.event === "cta_click" || ev.event === "cta_click_unique") {
       b.ctaSessions.add(sid);
-      b.ctaClicks += 1;
-      const ck = ev.cta_id || "cta";
-      b.ctas[ck] = (b.ctas[ck] || 0) + 1;
+      u.ctaSessions.add(sid);
+      if (ev.event === "cta_click") {
+        b.ctaTotalClicks += 1;
+        const cid = ev.cta_id || "sticky_basic";
+        b.ctas[cid] = (b.ctas[cid] || 0) + 1;
+      }
+    } else if (ev.event === "video_click") {
+      b.videoClicks += 1;
+    } else if (ev.event === "page_exit_stay") {
+      const sec = Number(ev.stay_seconds);
+      if (!Number.isNaN(sec) && sec >= 0 && sec < 3600) {
+        b.staySum += sec;
+        b.stayCount += 1;
+      }
+      if (ev.engaged_10s) {
+        b.engaged10s.add(sid);
+        u.engaged10s.add(sid);
+      }
+      if (Number(ev.max_scroll_pct) >= 40) {
+        b.scrollDepths[40].add(sid);
+        u.scroll40.add(sid);
+      }
     }
   }
-  return Object.values(byVariant).map(b => {
-    const total = b.sessions.size || 1;
+
+  const formatBucket = b => {
+    const n = b.sessions.size;
+    const pct = cnt => (n > 0 ? Math.round((cnt / n) * 1000) / 10 : 0);
+    const stayRate = pct(b.engaged10s.size);
+    // Bounce rate: if explicit exits or engaged exist, 100 - stayRate when n > 0
+    const bounceRate = n > 0 ? Math.round((100 - stayRate) * 10) / 10 : 0;
+
+    const ctaBreakdown = Object.keys(CTA_LABELS).map(cid => ({
+      id: cid,
+      label: CTA_LABELS[cid],
+      clicks: b.ctas[cid] || 0
+    }));
+    Object.keys(b.ctas).forEach(cid => {
+      if (!CTA_LABELS[cid]) ctaBreakdown.push({ id: cid, label: cid, clicks: b.ctas[cid] });
+    });
+
+    const sectionList = Object.values(b.sections)
+      .map(s => ({ id: s.id, name: s.name, count: s.sessions.size, rate: pct(s.sessions.size) }))
+      .sort((x, y) => x.id.localeCompare(y.id, undefined, { numeric: true }));
+
     return {
       variant: b.variant,
-      visitors: b.sessions.size,
-      engaged10s: b.engaged.size,
-      stay10sRate: b.sessions.size ? Math.round((b.engaged.size / total) * 100) : 0,
-      bounce10sRate: b.sessions.size ? Math.max(0, 100 - Math.round((b.engaged.size / total) * 100)) : 0,
-      ctaUniqueUsers: b.ctaSessions.size,
-      ctaClicks: b.ctaClicks,
-      ctaRate: b.sessions.size ? Math.round((b.ctaSessions.size / total) * 100) : 0,
-      ctas: b.ctas,
-      sections: Object.values(b.sections).map(s => ({
-        id: s.id, name: s.name, count: s.sessions.size, rate: Math.round((s.sessions.size / total) * 100)
-      }))
+      sessions: n,
+      uniqueVisitors: b.visitors.size,
+      engaged10s: b.engaged10s.size,
+      stay10sRate: stayRate,
+      bounce10sRate: bounceRate,
+      scroll40Count: b.scrollDepths[40].size,
+      scroll40Rate: pct(b.scrollDepths[40].size),
+      scrollLadder: [25, 40, 50, 70, 80, 100].map(m => ({
+        milestone: m,
+        count: b.scrollDepths[m].size,
+        rate: pct(b.scrollDepths[m].size)
+      })),
+      ctaUniqueSessions: b.ctaSessions.size,
+      ctaTotalClicks: b.ctaTotalClicks,
+      ctaRate: pct(b.ctaSessions.size),
+      ctaBreakdown,
+      videoClicks: b.videoClicks,
+      avgStaySec: b.stayCount > 0 ? Math.round(b.staySum / b.stayCount) : 0,
+      sections: sectionList
     };
-  });
+  };
+
+  const utmRows = Object.values(utmMap).map(u => {
+    const n = u.sessions.size;
+    const pct = cnt => (n > 0 ? Math.round((cnt / n) * 1000) / 10 : 0);
+    return {
+      variant: u.variant,
+      utm_content: u.utm_content,
+      utm_source: u.utm_source,
+      sessions: n,
+      bounce10sRate: n > 0 ? Math.round((100 - pct(u.engaged10s.size)) * 10) / 10 : 0,
+      scroll40Rate: pct(u.scroll40.size),
+      ctaRate: pct(u.ctaSessions.size),
+      ctaCount: u.ctaSessions.size
+    };
+  }).sort((a, b) => b.sessions - a.sessions);
+
+  return {
+    A: formatBucket(buckets.A),
+    B: formatBucket(buckets.B),
+    totalSessions: buckets.A.sessions.size + buckets.B.sessions.size,
+    byUtm: utmRows
+  };
 }
 
-async function loadBlobEvents() {
-  const { list } = await import("@vercel/blob");
-  const { blobs } = await list({ prefix: PREFIX });
+async function loadAllBlobEvents() {
+  const { list, put, del } = await import("@vercel/blob");
+  const { blobs } = await list({ prefix: ALL_PREFIX });
   if (!blobs || blobs.length === 0) return [];
-  blobs.sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
-  const r = await fetch(blobs[0].url, { cache: "no-store" });
-  return r.ok ? await r.json() : [];
+
+  const snaps = blobs.filter(b => b.pathname.startsWith(SNAP_PREFIX))
+    .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime());
+  const chunks = blobs.filter(b => b.pathname.startsWith(CHUNK_PREFIX))
+    .sort((a, b) => new Date(a.uploadedAt).getTime() - new Date(b.uploadedAt).getTime());
+
+  const latestSnap = snaps[0] || null;
+  const oldSnaps = snaps.slice(1);
+
+  const toFetch = [...(latestSnap ? [latestSnap] : []), ...chunks];
+  const fetchedArrays = await Promise.all(
+    toFetch.map(b => fetch(b.url, { cache: "no-store" }).then(r => r.ok ? r.json() : []).catch(() => []))
+  );
+
+  const seenIds = new Set();
+  const merged = [];
+  for (const arr of fetchedArrays) {
+    if (!Array.isArray(arr)) continue;
+    for (const ev of arr) {
+      if (!ev) continue;
+      const eid = ev.eid || `${ev.session_id || ""}_${ev.event}_${ev.ts || ""}_${ev.percent_scrolled || ev.section_id || ev.cta_id || ""}`;
+      if (seenIds.has(eid)) continue;
+      seenIds.add(eid);
+      merged.push({ ...ev, eid });
+    }
+  }
+
+  merged.sort((a, b) => String(a.ts || "").localeCompare(String(b.ts || "")));
+  const trimmed = merged.length > 5000 ? merged.slice(merged.length - 5000) : merged;
+
+  // Compact chunks if >= 10 chunks accumulated
+  if (chunks.length >= 10 || oldSnaps.length > 0) {
+    try {
+      const created = await put(`${SNAP_PREFIX}${Date.now()}.json`, JSON.stringify(trimmed), {
+        access: "public",
+        addRandomSuffix: true,
+        contentType: "application/json"
+      });
+      if (created && created.url) {
+        const urlsToDelete = [
+          ...(latestSnap ? [latestSnap.url] : []),
+          ...oldSnaps.map(s => s.url),
+          ...chunks.map(c => c.url)
+        ].filter(u => u !== created.url);
+        if (urlsToDelete.length > 0) {
+          await del(urlsToDelete).catch(() => {});
+        }
+      }
+    } catch {}
+  }
+
+  return trimmed;
 }
 
-async function saveBlobEvents(events) {
-  const { put, list, del } = await import("@vercel/blob");
-  const { blobs: oldBlobs } = await list({ prefix: PREFIX });
-  await put(`${PREFIX}${Date.now()}.json`, JSON.stringify(events), {
+async function appendBlobChunk(batch) {
+  const { put } = await import("@vercel/blob");
+  await put(`${CHUNK_PREFIX}${Date.now()}.json`, JSON.stringify(batch), {
     access: "public",
-    addRandomSuffix: false,
+    addRandomSuffix: true,
     contentType: "application/json"
   });
-  if (oldBlobs && oldBlobs.length > 0) {
-    await del(oldBlobs.map(b => b.url)).catch(() => {});
+}
+
+async function resetAllBlobs(onlyTeamTest) {
+  const { list, put, del } = await import("@vercel/blob");
+  if (onlyTeamTest) {
+    const current = await loadAllBlobEvents();
+    const kept = current.filter(ev => !isTeamTestEvent(ev));
+    const { blobs } = await list({ prefix: ALL_PREFIX });
+    const created = await put(`${SNAP_PREFIX}${Date.now()}.json`, JSON.stringify(kept), {
+      access: "public",
+      addRandomSuffix: true,
+      contentType: "application/json"
+    });
+    const toDel = (blobs || []).map(b => b.url).filter(u => u !== created.url);
+    if (toDel.length) await del(toDel).catch(() => {});
+    return kept.length;
   }
+  const { blobs } = await list({ prefix: ALL_PREFIX });
+  if (blobs && blobs.length > 0) {
+    await del(blobs.map(b => b.url)).catch(() => {});
+  }
+  return 0;
 }
 
 export default async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   res.setHeader("Cache-Control", "no-store, max-age=0");
+
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+
   const hasBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 
   if (req.method === "GET") {
     let events = memEvents;
     if (hasBlob) {
-      try { events = await loadBlobEvents(); } catch {}
+      try { events = await loadAllBlobEvents(); } catch {}
     }
+    const customerEvents = events.filter(ev => !isTeamTestEvent(ev));
+    const teamTestEvents = events.filter(ev => isTeamTestEvent(ev));
+
     return res.status(200).json({
       ok: true,
       storage: hasBlob ? "vercel-blob" : "memory",
-      ga4MeasurementId: "G-M5NJC0P4W8",
+      ga4Id: "G-M5NJC0P4W8",
       gtmId: "GTM-MKG49CLL",
-      totalEvents: events.length,
-      recent: events.slice(-15).reverse(),
-      summary: summarize(events)
+      counts: {
+        all: events.length,
+        customer: customerEvents.length,
+        teamTest: teamTestEvents.length
+      },
+      customer: buildSummary(customerEvents),
+      all: buildSummary(events),
+      recent: events.slice(-25).reverse()
     });
   }
 
   if (req.method === "POST") {
     try {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
-      if (body?.action === "reset") {
+      if (body?.action === "reset_team_test") {
+        memEvents = memEvents.filter(ev => !isTeamTestEvent(ev));
+        const remaining = hasBlob ? await resetAllBlobs(true) : memEvents.length;
+        return res.status(200).json({ ok: true, remaining });
+      }
+      if (body?.action === "reset_all") {
         memEvents = [];
-        if (hasBlob) await saveBlobEvents([]);
-        return res.status(200).json({ ok: true, reset: true });
+        if (hasBlob) await resetAllBlobs(false);
+        return res.status(200).json({ ok: true, remaining: 0 });
       }
-      let events = memEvents;
+
+      const rawItems = Array.isArray(body?.batch) ? body.batch : [body];
+      const nowIso = new Date().toISOString();
+      const validBatch = rawItems
+        .filter(x => x && typeof x === "object" && x.event)
+        .map((x, idx) => ({
+          ...x,
+          ts: x.ts || nowIso,
+          eid: x.eid || `${x.session_id || "s"}_${x.event}_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`
+        }));
+
+      if (!validBatch.length) {
+        return res.status(200).json({ ok: true, saved: 0 });
+      }
+
+      memEvents.push(...validBatch);
+      if (memEvents.length > 5000) memEvents.splice(0, memEvents.length - 5000);
+
       if (hasBlob) {
-        try { events = await loadBlobEvents(); } catch { events = []; }
+        await appendBlobChunk(validBatch);
       }
-      events.push({ ...body, ts: new Date().toISOString() });
-      if (events.length > 2000) events.splice(0, events.length - 2000);
-      memEvents = events;
-      if (hasBlob) await saveBlobEvents(events);
-      return res.status(200).json({ ok: true });
+      return res.status(200).json({ ok: true, saved: validBatch.length });
     } catch (err) {
       return res.status(400).json({ ok: false, error: String(err.message || err) });
     }
   }
+
   return res.status(405).json({ ok: false });
 }
