@@ -11,9 +11,39 @@ let memCfg = {
 };
 
 let memStore = {
-  items: [], // webhook or manual items: { id, source, author, channelName, text, tsIso, permalink }
-  resolved: {} // { [id]: { by, at } }
+  items: [], // { id, source, author, channelName, summary, text, tsIso, permalink }
+  resolved: {}, // { [id]: { by, at } }
+  lastCheckedAt: ""
 };
+
+function autoBulletSummary(rawText) {
+  const txt = String(rawText || "").trim();
+  if (!txt) return "";
+  const lines = txt.split(/\n+/).map(l => l.replace(/^[•\-\*]\s*/, "").trim()).filter(Boolean);
+  if (lines.length === 1 && lines[0].length <= 82) {
+    return "• " + lines[0];
+  }
+  const picked = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    // Skip pure greeting lines if more lines follow
+    if (i === 0 && lines.length > 1 && /^(안녕하세요|은혜\s*님|팀원분들|연말이라\s*기업)/.test(line) && line.length < 55) {
+      if (/문의\s*주신|확정/.test(line)) {
+        // keep short header merged or skip
+        continue;
+      }
+    }
+    if (/^\d+[\)\.]\s*/.test(line) && lines[i + 1] && line.length < 28) {
+      const merged = `${line} — ${lines[i + 1]}`;
+      picked.push("• " + (merged.length > 68 ? merged.slice(0, 66) + "…" : merged));
+      i++;
+      continue;
+    }
+    picked.push("• " + (line.length > 68 ? line.slice(0, 66) + "…" : line));
+    if (picked.length >= 4) break;
+  }
+  return (picked.length ? picked : ["• " + (txt.slice(0, 66) + (txt.length > 66 ? "…" : ""))]).join("\n");
+}
 
 async function loadBlobJson(prefix, fallback) {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return fallback;
@@ -159,7 +189,8 @@ export default async function handler(req, res) {
     const store = await loadBlobJson(STORE_PREFIX, memStore);
     memStore = {
       items: Array.isArray(store?.items) ? store.items : [],
-      resolved: (store?.resolved && typeof store.resolved === "object") ? store.resolved : {}
+      resolved: (store?.resolved && typeof store.resolved === "object") ? store.resolved : {},
+      lastCheckedAt: store?.lastCheckedAt || ""
     };
 
     if (req.method === "GET") {
@@ -184,6 +215,7 @@ export default async function handler(req, res) {
         .sort((a, b) => String(b.tsIso || "").localeCompare(String(a.tsIso || "")))
         .map(it => ({
           ...it,
+          summary: it.summary || autoBulletSummary(it.text),
           resolved: Boolean(memStore.resolved[it.id]),
           resolvedMeta: memStore.resolved[it.id] || null
         }));
@@ -197,6 +229,7 @@ export default async function handler(req, res) {
         hours: memCfg.hours || 24,
         filterPdOnly: memCfg.filterPdOnly !== false,
         apiError,
+        lastCheckedAt: memStore.lastCheckedAt || "",
         webhookUrl: "https://cozybeat-team1-hub.vercel.app/api/slack",
         notices: allNotices
       });
@@ -230,11 +263,34 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true });
       }
 
+      if (body?.action === "heartbeat") {
+        memStore.lastCheckedAt = new Date().toISOString();
+        await saveBlobJson(STORE_PREFIX, memStore);
+        return res.status(200).json({ ok: true, lastCheckedAt: memStore.lastCheckedAt });
+      }
+
       if (body?.action === "webhook" || (!body?.action && body?.text)) {
         const author = String(body.author || body.user_name || "박정근 PD").trim();
         const kwList = String(memCfg.pdKeyword || "박정근,PD,피디").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
         if (body.onlyPd && kwList.length && !kwList.some(k => author.toLowerCase().includes(k))) {
           return res.status(200).json({ ok: true, skipped: "not_pd" });
+        }
+        const permalink = String(body.permalink || body.link || "").trim();
+        const text = String(body.text || "").trim();
+        const summary = String(body.summary || "").trim() || autoBulletSummary(text);
+        const existingIdx = permalink ? memStore.items.findIndex(x => x.permalink === permalink) : -1;
+        if (existingIdx >= 0) {
+          memStore.items[existingIdx] = {
+            ...memStore.items[existingIdx],
+            author,
+            channelName: String(body.channel || memStore.items[existingIdx].channelName || "#슬랙 공지"),
+            summary,
+            text,
+            tsIso: body.tsIso || memStore.items[existingIdx].tsIso
+          };
+          memStore.lastCheckedAt = new Date().toISOString();
+          await saveBlobJson(STORE_PREFIX, memStore);
+          return res.status(200).json({ ok: true, id: memStore.items[existingIdx].id, updated: true });
         }
         const id = body.id || `wh_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
         memStore.items.unshift({
@@ -242,10 +298,12 @@ export default async function handler(req, res) {
           source: body.source || "slack-webhook",
           author,
           channelName: String(body.channel || "#슬랙 공지"),
-          text: String(body.text || "").trim(),
+          summary,
+          text,
           tsIso: body.tsIso || new Date().toISOString(),
-          permalink: String(body.permalink || body.link || "")
+          permalink
         });
+        memStore.lastCheckedAt = new Date().toISOString();
         if (memStore.items.length > 100) memStore.items.length = 100;
         await saveBlobJson(STORE_PREFIX, memStore);
         return res.status(200).json({ ok: true, id });
@@ -269,18 +327,35 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, connected: true, pulledCount: testPull.items.length });
       }
 
-      // 4) Add manual / pasted PD notice or team notice
+      // 4) Add or upsert manual / pasted PD notice or team notice
       if (body?.action === "add_notice") {
         const text = String(body.text || "").trim();
         if (!text) throw new Error("공지 원문을 입력해 주세요.");
+        const permalink = String(body.permalink || "").trim();
+        const summary = String(body.summary || "").trim() || autoBulletSummary(text);
+        const existingIdx = permalink ? memStore.items.findIndex(x => x.permalink === permalink) : -1;
+        if (existingIdx >= 0) {
+          memStore.items[existingIdx] = {
+            ...memStore.items[existingIdx],
+            author: String(body.author || memStore.items[existingIdx].author || "박정근 PD").trim(),
+            channelName: String(body.channelName || memStore.items[existingIdx].channelName || "#슬랙 공지").trim(),
+            summary,
+            text,
+            tsIso: body.tsIso || memStore.items[existingIdx].tsIso
+          };
+          memStore.lastCheckedAt = new Date().toISOString();
+          await saveBlobJson(STORE_PREFIX, memStore);
+          return res.status(200).json({ ok: true, item: memStore.items[existingIdx], updated: true });
+        }
         const item = {
           id: "ntc_" + Date.now(),
           source: body.source || "manual",
           author: String(body.author || "박정근 PD").trim(),
           channelName: String(body.channelName || "#프로젝트 공지").trim(),
+          summary,
           text,
-          tsIso: new Date().toISOString(),
-          permalink: String(body.permalink || "").trim()
+          tsIso: body.tsIso || new Date().toISOString(),
+          permalink
         };
         memStore.items.unshift(item);
         if (memStore.items.length > 100) memStore.items.length = 100;
