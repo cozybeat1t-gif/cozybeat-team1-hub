@@ -57,11 +57,17 @@
     notionConnected: false,
     notionSyncing: false,
     notionLastSync: "",
-    notionError: ""
+    notionError: "",
+    slackConnected: false,
+    slackSyncing: false,
+    slackConfig: { channels: "C0CN816EPHQ", pdKeyword: "박정근,PD,피디", hours: 24, filterPdOnly: true },
+    slackError: "",
+    slackNotices: []
   };
 
   let state = {
     notice: SEED.defaultNotice,
+    resolvedNoticeMap: {},
     kpis: JSON.parse(JSON.stringify(SEED.kpis)),
     tasks: [],
     docs: [],
@@ -174,6 +180,9 @@
 
     if (typeof incoming.notice === "string" && incoming.notice.trim()) {
       state.notice = incoming.notice;
+    }
+    if (incoming.resolvedNoticeMap && typeof incoming.resolvedNoticeMap === "object") {
+      state.resolvedNoticeMap = incoming.resolvedNoticeMap;
     }
     if (Array.isArray(incoming.kpis) && incoming.kpis.length >= 6) {
       const kMap = new Map(incoming.kpis.map(k => [k.id, k]));
@@ -350,6 +359,217 @@
     document.getElementById("pinConfirmBtn").onclick = confirm;
     document.getElementById("pinCancelBtn").onclick = closeModal;
     inp.onkeydown = e => { if (e.key === "Enter") confirm(); };
+  }
+
+  // Slack PD Notice Sync & Resolve
+  function updateSlackBtn() {
+    const btn = document.getElementById("slackSyncBtn");
+    if (!btn) return;
+    if (ui.slackSyncing) {
+      btn.textContent = "🔄 슬랙 확인 중...";
+    } else if (ui.slackConnected) {
+      btn.textContent = "🟢 슬랙 연동됨";
+      btn.style.borderColor = "#B7D9C4";
+      btn.style.background = "#EDF3EC";
+      btn.style.color = "#2B7A4B";
+    } else {
+      btn.textContent = "💬 슬랙 연동";
+      btn.style.borderColor = "";
+      btn.style.background = "";
+      btn.style.color = "";
+    }
+  }
+
+  async function syncWithSlack(silent) {
+    ui.slackSyncing = true;
+    updateSlackBtn();
+    try {
+      const r = await fetch("/api/slack", { cache: "no-store" });
+      const j = await r.json();
+      ui.slackSyncing = false;
+      if (j.ok) {
+        ui.slackConnected = Boolean(j.connected);
+        ui.slackError = j.apiError || "";
+        ui.slackConfig = {
+          channels: j.channels || "C0CN816EPHQ",
+          pdKeyword: j.pdKeyword ?? "박정근,PD,피디",
+          hours: j.hours || 24,
+          filterPdOnly: j.filterPdOnly !== false
+        };
+        ui.slackNotices = Array.isArray(j.notices) ? j.notices : [];
+        updateSlackBtn();
+        if (ui.tab === "home") render();
+        if (!silent) showToast(`💬 슬랙 공지 동기화 완료 (${ui.slackNotices.filter(n => !n.resolved).length}건 미해결)`);
+        return true;
+      }
+    } catch (e) {
+      ui.slackSyncing = false;
+      ui.slackError = String(e.message || e);
+    }
+    updateSlackBtn();
+    return false;
+  }
+
+  function openSlackConnectModal() {
+    const webhookUrl = `${window.location.origin}/api/slack`;
+    openModal(`
+      <div style="width:min(560px, 88vw);">
+        <h3 style="margin:0 0 6px;">💬 슬랙 PD님 공지 자동 수신 연동</h3>
+        <p style="margin:0 0 12px;font-size:12.8px;color:var(--n-muted);">
+          최근 하루(24시간) 동안 올라온 <strong>박정근 PD님 슬랙 공지 원문</strong>을 홈 최상단 공지함에 자동으로 띄우고, 처리 후 <strong>[✓ 해결]</strong> 버튼으로 지울 수 있습니다.
+        </p>
+
+        <div class="n-callout ${ui.slackConnected ? "green" : "yellow"}" style="margin-bottom:12px;">
+          <span class="n-callout-ico">${ui.slackConnected ? "🟢" : "💬"}</span>
+          <div>
+            <strong>현재 상태: ${ui.slackConnected ? "슬랙 API 실시간 자동 조회 활성" : "슬랙 토큰 미연결 (웹훅 수신 및 수동 공지 등록 가능)"}</strong>
+            ${ui.slackError ? `<div style="color:var(--n-coral);font-size:12px;margin-top:3px;">오류: ${esc(ui.slackError)}</div>` : ""}
+          </div>
+        </div>
+
+        <div style="border:1px solid var(--n-border);border-radius:7px;padding:12px;margin-bottom:12px;">
+          <strong style="display:block;margin-bottom:6px;font-size:13.3px;">방법 1. 슬랙 API 토큰 직접 연결 (최근 N시간 자동 조회)</strong>
+          <div style="font-size:11.8px;color:var(--n-muted);margin-bottom:8px;">
+            슬랙 앱(<code>channels:history</code>, <code>users:read</code> 권한)의 토큰(<code>xoxb-...</code> 또는 <code>xoxp-...</code>)을 1회 입력하면 지정 채널에서 PD님 공지 원문을 자동으로 읽어옵니다.
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <input class="inp" id="slkTokenInp" type="password" placeholder="xoxb-... 또는 xoxp-... 토큰 입력 (기존 토큰 유지 시 비워두기)" />
+            <div style="display:grid;grid-template-columns:1fr 1fr 90px;gap:8px;">
+              <div>
+                <label style="font-size:11.5px;color:var(--n-muted);display:block;">채널 ID (쉼표 구분)</label>
+                <input class="inp" id="slkChannelsInp" value="${esc(ui.slackConfig.channels)}" placeholder="C0CN816EPHQ" />
+              </div>
+              <div>
+                <label style="font-size:11.5px;color:var(--n-muted);display:block;">작성자 필터 키워드</label>
+                <input class="inp" id="slkPdKwInp" value="${esc(ui.slackConfig.pdKeyword)}" placeholder="박정근,PD" />
+              </div>
+              <div>
+                <label style="font-size:11.5px;color:var(--n-muted);display:block;">조회 범위(시간)</label>
+                <input class="inp" id="slkHoursInp" type="number" min="1" max="168" value="${Number(ui.slackConfig.hours) || 24}" />
+              </div>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.3px;cursor:pointer;">
+              <input type="checkbox" id="slkFilterPdChk" ${ui.slackConfig.filterPdOnly ? "checked" : ""} /> PD님 작성 메시지만 필터링해서 가져오기
+            </label>
+            <div style="display:flex;gap:8px;">
+              <button class="n-btn n-btn-primary" id="slkConnectBtn">연결 저장 · 지금 불러오기</button>
+              <button class="n-btn" id="slkPullNowBtn">🔄 새로 불러오기</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="border:1px solid var(--n-border);border-radius:7px;padding:12px;background:var(--n-sidebar);margin-bottom:12px;">
+          <strong style="display:block;margin-bottom:4px;font-size:13.3px;">방법 2. 슬랙 관리자 승인 없이 Zapier / 웹훅으로 자동 전송</strong>
+          <div style="font-size:11.8px;color:var(--n-muted);margin-bottom:6px;">
+            필메프 슬랙에서 앱 설치가 막혀 있다면, Zapier에서 <em>"Slack 새 메시지 → Webhooks POST"</em>로 아래 주소에 보내면 원문이 즉시 자동 도착합니다.
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input class="inp" readonly value="${esc(webhookUrl)}" style="font-family:monospace;font-size:11.8px;" />
+            <button class="n-btn" onclick="window.copyText('${esc(webhookUrl)}', '슬랙 수신 웹훅 URL 복사')">URL 복사</button>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;">
+          <button class="n-btn" onclick="window.closeHubModal()">닫기</button>
+        </div>
+      </div>
+    `);
+
+    document.getElementById("slkConnectBtn").onclick = async () => {
+      const btn = document.getElementById("slkConnectBtn");
+      btn.textContent = "연결 확인 중...";
+      btn.disabled = true;
+      try {
+        const r = await fetch("/api/slack", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "connect",
+            token: document.getElementById("slkTokenInp").value.trim(),
+            channels: document.getElementById("slkChannelsInp").value.trim(),
+            pdKeyword: document.getElementById("slkPdKwInp").value.trim(),
+            hours: Number(document.getElementById("slkHoursInp").value) || 24,
+            filterPdOnly: document.getElementById("slkFilterPdChk").checked
+          })
+        });
+        const j = await r.json();
+        if (j.ok && j.connected) {
+          closeModal();
+          await syncWithSlack(false);
+          showToast(`🟢 슬랙 연동 성공! 최근 공지 ${j.pulledCount || 0}건을 불러왔습니다.`);
+        } else {
+          btn.textContent = "연결 저장 · 지금 불러오기";
+          btn.disabled = false;
+          showToast("❌ 슬랙 연결 실패: " + (j.error || "토큰과 채널 초대를 확인해 주세요"));
+        }
+      } catch {
+        btn.textContent = "연결 저장 · 지금 불러오기";
+        btn.disabled = false;
+        showToast("❌ 네트워크 오류");
+      }
+    };
+
+    document.getElementById("slkPullNowBtn").onclick = async () => {
+      closeModal();
+      await syncWithSlack(false);
+    };
+  }
+
+  function openAddNoticeModal() {
+    requireUnlock(() => {
+      openModal(`
+        <div style="width:min(540px, 86vw);">
+          <h3 style="margin:0 0 8px;">➕ PD님 슬랙 공지 원문 / 팀 핵심 공지 추가</h3>
+          <p style="margin:0 0 10px;font-size:12.3px;color:var(--n-muted);">등록된 공지는 홈 최상단에 원문 그대로 표시되며, 처리가 끝나면 <strong>[✓ 해결]</strong> 버튼을 눌러 깔끔하게 지울 수 있습니다.</p>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">구분 / 작성자</label>
+                <select class="inp" id="ntcAuthorSel">
+                  <option value="박정근 PD">🚨 박정근 PD님 슬랙 공지</option>
+                  <option value="1팀 핵심 공지">📌 1팀 핵심 공지 (${esc(ui.actor)})</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">슬랙 원본 링크 (선택)</label>
+                <input class="inp" id="ntcLinkInp" placeholder="https://5-hba1856.slack.com/..." />
+              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">공지 원문 *</label>
+              <textarea class="inp" id="ntcTextInp" rows="5" placeholder="슬랙에 올라온 PD님 공지 원문이나 팀원 필독 사항을 그대로 붙여넣으세요..."></textarea>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+            <button class="n-btn" onclick="window.closeHubModal()">취소</button>
+            <button class="n-btn n-btn-primary" id="ntcSaveBtn">공지 등록</button>
+          </div>
+        </div>
+      `);
+      document.getElementById("ntcSaveBtn").onclick = async () => {
+        const text = document.getElementById("ntcTextInp").value.trim();
+        if (!text) { showToast("공지 원문을 입력해 주세요"); return; }
+        const author = document.getElementById("ntcAuthorSel").value;
+        const permalink = document.getElementById("ntcLinkInp").value.trim();
+        await fetch("/api/slack", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "add_notice",
+            source: author.includes("PD") ? "pd-manual" : "team-manual",
+            author,
+            channelName: author.includes("PD") ? "#슬랙 공지" : "1팀 공지",
+            text,
+            permalink
+          })
+        });
+        addLog(`새 공지 등록 (${author}): ${text.slice(0, 28)}`);
+        closeModal();
+        await syncWithSlack(true);
+        await persistState(true);
+        showToast("📌 상단 핵심 공지에 등록되었습니다");
+      };
+    });
   }
 
   // Notion 2-way Sync
@@ -934,7 +1154,45 @@
       return (d.authors || []).includes(ui.docFilter) || (d.authors || []).includes("1팀 전체");
     });
 
-    const noticeLines = (state.notice || SEED.defaultNotice).split("\n").filter(Boolean);
+    const baseLines = (state.notice || SEED.defaultNotice)
+      .split("\n")
+      .map(s => s.replace(/^[•\-]\s*/, "").trim())
+      .filter(Boolean);
+
+    const teamItems = baseLines.map((txt, idx) => {
+      const key = "base_" + idx + "_" + txt.slice(0, 14);
+      const resMeta = state.resolvedNoticeMap && state.resolvedNoticeMap[key];
+      return {
+        kind: "team",
+        id: key,
+        badge: "1팀 공지",
+        badgeClass: "gray",
+        timeLabel: "",
+        text: txt,
+        permalink: "",
+        resolved: Boolean(resMeta),
+        resolvedMeta: resMeta || null
+      };
+    });
+
+    const slackItems = (ui.slackNotices || []).map(n => {
+      const isPd = /pd|피디|박정근/i.test(n.author || "") || String(n.source || "").includes("slack");
+      return {
+        kind: "slack",
+        id: n.id,
+        badge: isPd ? `PD님 공지 (${n.author || "슬랙"})` : (n.author || "1팀 공지"),
+        badgeClass: isPd ? "red" : "blue",
+        timeLabel: formatKstTime(n.tsIso),
+        text: n.text,
+        permalink: n.permalink || "",
+        resolved: Boolean(n.resolved),
+        resolvedMeta: n.resolvedMeta || null
+      };
+    });
+
+    const allNoticeItems = [...slackItems, ...teamItems];
+    const activeNotices = allNoticeItems.filter(x => !x.resolved);
+    const resolvedNotices = allNoticeItems.filter(x => x.resolved);
 
     root.innerHTML = `
       <div class="n-page-header">
@@ -943,16 +1201,54 @@
         <p class="n-page-desc">복정제형 · 필메프 5기 · 좌측에서 본인 이름을 고르고 우측 상단 <strong>잠금 해제(0129)</strong>를 누르면 팀원 누구나 수정·저장할 수 있습니다.</p>
       </div>
 
-      <div class="n-callout yellow" style="justify-content:space-between;align-items:flex-start;">
-        <div style="display:flex;gap:11px;align-items:flex-start;">
-          <span class="n-callout-ico">📌</span>
-          <div>
-            <strong style="display:block;margin-bottom:4px;">이번 주 1팀 핵심 공지 (4주차 · 1차 A/B 테스트 & 12/31 중간발표)</strong>
-            ${noticeLines.map(line => `<div style="margin-bottom:2px;">${esc(line)}</div>`).join("")}
+      <div class="n-callout yellow" style="flex-direction:column;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="n-callout-ico">📌</span>
+            <strong>이번 주 1팀 핵심 공지 & PD님 슬랙 공지 (미해결 ${activeNotices.length}건)</strong>
+            ${ui.slackConnected ? `<span class="n-tag green">슬랙 24h 자동수신 중</span>` : ""}
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="n-btn n-btn-primary" id="addNoticeItemBtn" style="padding:3px 9px;font-size:12px;">+ 공지 원문 추가</button>
+            <button class="n-btn" id="editNoticeBtn" style="padding:3px 9px;font-size:12px;">✏️ 기본공지 편집</button>
           </div>
         </div>
-        <button class="n-btn" id="editNoticeBtn" style="flex-shrink:0;">✏️ 공지 수정</button>
+
+        ${activeNotices.length ? `
+          <div style="display:flex;flex-direction:column;gap:6px;width:100%;">
+            ${activeNotices.map(item => `
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:rgba(255,255,255,0.78);border:1px solid rgba(0,0,0,0.06);border-radius:6px;padding:8px 11px;">
+                <div style="min-width:0;flex:1;">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
+                    <span class="n-tag ${item.badgeClass}">${esc(item.badge)}</span>
+                    ${item.timeLabel ? `<span style="font-size:11.3px;color:var(--n-muted);">${esc(item.timeLabel)}</span>` : ""}
+                    ${item.permalink ? `<a href="${esc(item.permalink)}" target="_blank" rel="noopener" style="font-size:11.5px;color:var(--n-blue);text-decoration:none;font-weight:600;">슬랙 원문 ↗</a>` : ""}
+                  </div>
+                  <div style="white-space:pre-line;line-height:1.55;font-size:13.2px;">${esc(item.text)}</div>
+                </div>
+                <button class="n-btn" data-resolve-kind="${item.kind}" data-resolve-id="${esc(item.id)}" style="padding:3px 9px;font-size:11.8px;flex-shrink:0;color:var(--n-green);border-color:#B7D9C4;background:#fff;" title="확인·처리가 끝난 공지를 목록에서 숨깁니다">✓ 해결</button>
+              </div>
+            `).join("")}
+          </div>
+        ` : `
+          <div style="font-size:13px;color:var(--n-muted);padding:4px 2px;">✨ 현재 미해결 공지가 모두 처리되었습니다!</div>
+        `}
       </div>
+
+      ${resolvedNotices.length ? `
+        <details class="n-toggle" style="margin-top:-6px;margin-bottom:14px;">
+          <summary style="padding:6px 12px;font-size:12px;color:var(--n-muted);font-weight:500;">✓ 해결 완료된 공지 ${resolvedNotices.length}건 다시 보기 / 복원</summary>
+          <div class="n-toggle-body" style="display:flex;flex-direction:column;gap:6px;">
+            ${resolvedNotices.map(item => `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--n-border);font-size:12.3px;color:var(--n-muted);">
+                <div style="text-decoration:line-through;white-space:pre-line;flex:1;">[${esc(item.badge)}] ${esc(item.text)}</div>
+                <span style="font-size:11px;white-space:nowrap;">${esc(item.resolvedMeta?.by || "")} 해결</span>
+                <button class="n-btn" data-unresolve-kind="${item.kind}" data-unresolve-id="${esc(item.id)}" style="padding:2px 7px;font-size:11px;">↩ 복원</button>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      ` : ""}
 
       <details class="n-toggle">
         <summary>🔗 자주 쓰는 공식 링크 9선 & 1팀 역할 분담 펼치기</summary>
@@ -1146,6 +1442,60 @@
 
     // Bind Home Events
     document.getElementById("editNoticeBtn").onclick = openEditNoticeModal;
+    document.getElementById("addNoticeItemBtn").onclick = openAddNoticeModal;
+
+    root.querySelectorAll("[data-resolve-id]").forEach(btn => {
+      btn.onclick = () => {
+        requireUnlock(async () => {
+          const id = btn.dataset.resolveId;
+          const kind = btn.dataset.resolveKind;
+          if (kind === "slack") {
+            const target = ui.slackNotices.find(n => n.id === id);
+            if (target) {
+              target.resolved = true;
+              target.resolvedMeta = { by: ui.actor, at: new Date().toISOString() };
+            }
+            render();
+            await fetch("/api/slack", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "resolve", id, resolved: true, actor: ui.actor })
+            });
+          } else {
+            state.resolvedNoticeMap = state.resolvedNoticeMap || {};
+            state.resolvedNoticeMap[id] = { by: ui.actor, at: new Date().toISOString() };
+            render();
+            await persistState(true);
+          }
+          addLog(`공지 해결 완료 처리 (${id.slice(0, 14)})`);
+          showToast("✓ 해결 완료되어 상단 공지에서 숨겨졌습니다");
+        });
+      };
+    });
+
+    root.querySelectorAll("[data-unresolve-id]").forEach(btn => {
+      btn.onclick = () => {
+        requireUnlock(async () => {
+          const id = btn.dataset.unresolveId;
+          const kind = btn.dataset.unresolveKind;
+          if (kind === "slack") {
+            const target = ui.slackNotices.find(n => n.id === id);
+            if (target) target.resolved = false;
+            render();
+            await fetch("/api/slack", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "resolve", id, resolved: false, actor: ui.actor })
+            });
+          } else {
+            if (state.resolvedNoticeMap) delete state.resolvedNoticeMap[id];
+            render();
+            await persistState(true);
+          }
+          showToast("↩ 공지가 다시 상단에 복원되었습니다");
+        });
+      };
+    });
     document.getElementById("unlockKpiBtn").onclick = () => {
       if (!ui.unlocked) requireUnlock(() => render());
       else persistState(false);
@@ -2594,6 +2944,7 @@
     updateNavUI();
     updateLockBtn();
     updateNotionBtn();
+    updateSlackBtn();
     const root = document.getElementById("viewRoot");
     if (!root) return;
     if (ui.tab === "home") renderHome(root);
@@ -2633,9 +2984,12 @@
 
     document.getElementById("refreshCloudBtn").onclick = () => {
       loadRemoteState(true);
+      syncWithSlack(true);
     };
 
     document.getElementById("notionSyncBtn").onclick = openNotionConnectModal;
+    const slkBtn = document.getElementById("slackSyncBtn");
+    if (slkBtn) slkBtn.onclick = openSlackConnectModal;
 
     // Auto-pull latest teammate edits when returning to browser tab
     document.addEventListener("visibilitychange", () => {
@@ -2672,8 +3026,9 @@
     // Pull live GA4 / A/B funnel events
     loadLiveAnalytics(false);
 
-    // Check optional live Notion API connection silently
+    // Check optional live Notion & Slack connections silently
     syncWithNotion(true);
+    syncWithSlack(true);
   }
 
   init();
