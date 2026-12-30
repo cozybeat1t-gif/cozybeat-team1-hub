@@ -19,6 +19,15 @@ function normalizeVariant(raw) {
   return "A";
 }
 
+function detectRoundId(ev) {
+  const c = String(ev?.ab_round || ev?.utm_campaign || "").toLowerCase();
+  if (c.includes("round5") || c.includes("r5") || c.includes("5차")) return "r5";
+  if (c.includes("round4") || c.includes("r4") || c.includes("4차")) return "r4";
+  if (c.includes("round3") || c.includes("r3") || c.includes("3차")) return "r3";
+  if (c.includes("round2") || c.includes("r2") || c.includes("2차")) return "r2";
+  return "r1";
+}
+
 function isTeamTestEvent(ev) {
   const src = String(ev.utm_source || "").toLowerCase();
   return src === "team_test" || Boolean(ev.is_debug);
@@ -117,7 +126,6 @@ function buildSummary(events) {
     const n = b.sessions.size;
     const pct = cnt => (n > 0 ? Math.round((cnt / n) * 1000) / 10 : 0);
     const stayRate = pct(b.engaged10s.size);
-    // Bounce rate: if explicit exits or engaged exist, 100 - stayRate when n > 0
     const bounceRate = n > 0 ? Math.round((100 - stayRate) * 10) / 10 : 0;
 
     const ctaBreakdown = Object.keys(CTA_LABELS).map(cid => ({
@@ -180,6 +188,21 @@ function buildSummary(events) {
   };
 }
 
+function buildRoundPackage(events) {
+  const customerEvents = events.filter(ev => !isTeamTestEvent(ev));
+  const teamTestEvents = events.filter(ev => isTeamTestEvent(ev));
+  return {
+    counts: {
+      all: events.length,
+      customer: customerEvents.length,
+      teamTest: teamTestEvents.length
+    },
+    customer: buildSummary(customerEvents),
+    all: buildSummary(events),
+    recent: events.slice(-20).reverse()
+  };
+}
+
 async function loadAllBlobEvents() {
   const { list, put, del } = await import("@vercel/blob");
   const { blobs } = await list({ prefix: ALL_PREFIX });
@@ -214,7 +237,6 @@ async function loadAllBlobEvents() {
   merged.sort((a, b) => String(a.ts || "").localeCompare(String(b.ts || "")));
   const trimmed = merged.length > 5000 ? merged.slice(merged.length - 5000) : merged;
 
-  // Compact chunks if >= 10 chunks accumulated
   if (chunks.length >= 10 || oldSnaps.length > 0) {
     try {
       const created = await put(`${SNAP_PREFIX}${Date.now()}.json`, JSON.stringify(trimmed), {
@@ -247,26 +269,19 @@ async function appendBlobChunk(batch) {
   });
 }
 
-async function resetAllBlobs(onlyTeamTest) {
+async function resetBlobsFilter(keepPredicate) {
   const { list, put, del } = await import("@vercel/blob");
-  if (onlyTeamTest) {
-    const current = await loadAllBlobEvents();
-    const kept = current.filter(ev => !isTeamTestEvent(ev));
-    const { blobs } = await list({ prefix: ALL_PREFIX });
-    const created = await put(`${SNAP_PREFIX}${Date.now()}.json`, JSON.stringify(kept), {
-      access: "public",
-      addRandomSuffix: true,
-      contentType: "application/json"
-    });
-    const toDel = (blobs || []).map(b => b.url).filter(u => u !== created.url);
-    if (toDel.length) await del(toDel).catch(() => {});
-    return kept.length;
-  }
+  const current = await loadAllBlobEvents();
+  const kept = current.filter(keepPredicate);
   const { blobs } = await list({ prefix: ALL_PREFIX });
-  if (blobs && blobs.length > 0) {
-    await del(blobs.map(b => b.url)).catch(() => {});
-  }
-  return 0;
+  const created = await put(`${SNAP_PREFIX}${Date.now()}.json`, JSON.stringify(kept), {
+    access: "public",
+    addRandomSuffix: true,
+    contentType: "application/json"
+  });
+  const toDel = (blobs || []).map(b => b.url).filter(u => u !== created.url);
+  if (toDel.length) await del(toDel).catch(() => {});
+  return kept.length;
 }
 
 export default async function handler(req, res) {
@@ -286,22 +301,30 @@ export default async function handler(req, res) {
     if (hasBlob) {
       try { events = await loadAllBlobEvents(); } catch {}
     }
-    const customerEvents = events.filter(ev => !isTeamTestEvent(ev));
-    const teamTestEvents = events.filter(ev => isTeamTestEvent(ev));
+
+    const byRound = { r1: [], r2: [], r3: [], r4: [], r5: [] };
+    for (const ev of events) {
+      const rid = detectRoundId(ev);
+      byRound[rid].push(ev);
+    }
+
+    const rounds = {
+      r1: buildRoundPackage(byRound.r1),
+      r2: buildRoundPackage(byRound.r2),
+      r3: buildRoundPackage(byRound.r3),
+      r4: buildRoundPackage(byRound.r4),
+      r5: buildRoundPackage(byRound.r5)
+    };
+
+    const overall = buildRoundPackage(events);
 
     return res.status(200).json({
       ok: true,
       storage: hasBlob ? "vercel-blob" : "memory",
       ga4Id: "G-M5NJC0P4W8",
       gtmId: "GTM-MKG49CLL",
-      counts: {
-        all: events.length,
-        customer: customerEvents.length,
-        teamTest: teamTestEvents.length
-      },
-      customer: buildSummary(customerEvents),
-      all: buildSummary(events),
-      recent: events.slice(-25).reverse()
+      ...overall,
+      rounds
     });
   }
 
@@ -309,13 +332,19 @@ export default async function handler(req, res) {
     try {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
       if (body?.action === "reset_team_test") {
-        memEvents = memEvents.filter(ev => !isTeamTestEvent(ev));
-        const remaining = hasBlob ? await resetAllBlobs(true) : memEvents.length;
+        const targetRound = body?.round || "";
+        const pred = ev => {
+          if (!isTeamTestEvent(ev)) return true;
+          if (targetRound && detectRoundId(ev) !== targetRound) return true;
+          return false;
+        };
+        memEvents = memEvents.filter(pred);
+        const remaining = hasBlob ? await resetBlobsFilter(pred) : memEvents.length;
         return res.status(200).json({ ok: true, remaining });
       }
       if (body?.action === "reset_all") {
         memEvents = [];
-        if (hasBlob) await resetAllBlobs(false);
+        if (hasBlob) await resetBlobsFilter(() => false);
         return res.status(200).json({ ok: true, remaining: 0 });
       }
 
