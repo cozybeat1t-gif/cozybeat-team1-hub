@@ -1,3 +1,5 @@
+import { isAllowed } from "../hub-auth.js";
+
 let memEvents = [];
 const SNAP_PREFIX = "t1-ev2-snap-";
 const CHUNK_PREFIX = "t1-ev2-chunk-";
@@ -331,6 +333,9 @@ export default async function handler(req, res) {
   if (req.method === "POST") {
     try {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+      if (String(body?.action || "").startsWith("reset") && !(await isAllowed(req.headers.cookie, req.headers["x-hub-key"]))) {
+        return res.status(401).json({ ok: false, error: "로그인이 필요해요" });
+      }
       if (body?.action === "reset_team_test") {
         const targetRound = body?.round || "";
         const pred = ev => {
