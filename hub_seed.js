@@ -212,5 +212,115 @@
     { pattern: "애플워치|갤럭시워치|Apple\\s*Watch", level: "warn", reason: "타사 상표명 직접 표기 주의 (리뷰는 ○○워치 마스킹)", replace: "스마트워치처럼 익숙한 터치 화면 · ○○워치" },
     { pattern: "70년|70주년", level: "warn", reason: "복정제형 창립 80년(80주년) 기준으로 통일 완료", replace: "80년 역사의 안마기 명가 · 80년 안마의자 전문 코지마" },
     { pattern: "1년\\s*무상|12개월\\s*무상", level: "warn", reason: "네이버(6개월) vs 쿠팡(1년) 표기 차이 PD님 확인 중 (미니는 A/S 없음)", replace: "본사 공식 확인 기준(현재 시안 6개월 무상 A/S)으로 통일" }
+  ],
+  pdMenus: [
+    {
+      weekKey: "w2",
+      label: "1~2주차",
+      period: "12/09 ~ 12/17",
+      status: "완료",
+      headline: "기존 상세페이지 부족점 30건 진단 · 실구매 리뷰/문의 373건 전수 분석 및 V1 시안·본사 마포 미팅 완료",
+      summary: "지인 7명 중 0명이 첫 화면 정체성을 인지한 핵심 병목을 발견하고, 리뷰 261건(강도 호평 61.4%) 및 반품 데이터(불량 오인 53.5%)를 기반으로 V1 상세 구조와 마포 본사 피드백을 확보했습니다.",
+      deliverables: [
+        { id: "pd_w2_1", badge: "진단·데이터", title: "네이버 스마트스토어 리뷰 261건 + 문의·반품 총 373건 VOC 분석", desc: "평균 평점 ★4.78 · 강도 극찬 61.4% vs 혼자 등 부착 어려움·겔패드 소모품 저항 도출", url: "#tab:tools" },
+        { id: "pd_w2_2", badge: "본사 미팅", title: "12/17 마포 본사 오프라인 미팅 회의록 (코지마 팀장님·디자이너·PD님)", desc: "첫 화면 신체 부착 직관화 · 작은 글씨 확대 · 중간 CTA GA4 계측 방향 확정", url: "https://docs.google.com/spreadsheets/d/1eAfmTbtT04PVYe1woIGLQpbh_zI0-i1qagErUODNsVs/edit?usp=sharing" },
+        { id: "pd_w2_3", badge: "피그마 V1", title: "1팀 초기 V1 시안 및 경쟁사 레퍼런스 보드", desc: "기존 러너 편중 상세페이지에서 일상 타깃 확장 구조 설계", url: "https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1402-1955" }
+      ],
+      agendas: [
+        { id: "ag_w2_1", done: true, text: "기준 구매 전환율(0.05%) 확정 및 GA4/GTM 계측 방식 합의", reply: "중계페이지 자체 GA4 계측 후 본사 상세 반영 구조로 확정" },
+        { id: "ag_w2_2", done: true, text: "본사 고화질 연출컷·누끼 원본 에셋 공유 요청", reply: "3주차 4K 441컷 공식 드라이브 수령 완료" }
+      ]
+    },
+    {
+      weekKey: "w3",
+      label: "3주차",
+      period: "12/18 ~ 12/26",
+      status: "완료",
+      headline: "본사 4K 에셋 441컷 반영 · 팀원 4인 개인 고도화 시안 → 공동 V3 마스터 통합 및 12/26 전체 통합 미팅",
+      summary: "팀원 4인의 강점 섹션(리얼 후기·직장인 페인포인트·한눈에 보기 요약·스펙 오류 9곳 교정 비교표)을 하나의 모바일 맞춤 공동 V3 시안으로 통합했습니다.",
+      deliverables: [
+        { id: "pd_w3_1", badge: "본사 에셋", title: "코지마 공식 4K 에셋 드라이브 (441컷 · 모델컷_7 미니 혼용 주의 반영)", desc: "본품/미니 구분 검수 및 고해상도 착용컷 전면 교체", url: "https://drive.google.com/drive/folders/1Wqu6eFjZWd4bxNnlrCSlyi7loIL5G0CA?usp=sharing" },
+        { id: "pd_w3_2", badge: "통합 미팅", title: "12/26 1~6팀 + 본사 총괄 PM 전체 통합 미팅 클로바노트 (47분)", desc: "실매출 채택 기준 확정 · 시니어 디자이너 마스터 1개 원칙 확인", url: "https://clovanote.naver.com/s/iti7S4qQwseZ2iK2TzKMjZS" },
+        { id: "pd_w3_3", badge: "피그마 V3", title: "공동 V3 모바일 맞춤 마스터 시안 통합본", desc: "29개 섹션 모바일 가독성·여백·타이포 통일 및 스펙 오류 9곳 전수 수정", url: "https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1402-1955" }
+      ],
+      agendas: [
+        { id: "ag_w3_1", done: true, text: "복정제형 코지마 업력 표기 기준 확인 (70년 vs 80년)", reply: "80주년(80년) 공식 확인 → 시안 및 썸네일 전수 수정 완료" },
+        { id: "ag_w3_2", done: true, text: "중계페이지 구매 CTA 도착 채널 단일화 여부", reply: "데이터 분산을 막기 위해 네이버 브랜드스토어 본품 단일 고정" }
+      ]
+    },
+    {
+      weekKey: "w4",
+      label: "4주차 (현재 · 중간발표)",
+      period: "12/27 ~ 12/31",
+      status: "진행중",
+      headline: "1차 A/B 테스트 공식 배포([A안: 제품 장점] vs [B안: 80년 브랜드 신뢰]) + 인스타 3:4(1080×1440) 썸네일 6종 완성",
+      summary: "팀 공용 GA4(G-M5NJC0P4W8)·GTM(GTM-MKG49CLL)을 연동해 노션 4주차 KPI(10초 이탈 ≤55% · 스크롤 ≥40% · 구매 CTA ≥18%)와 7개 구매 버튼 위치별 클릭을 실시간 분리 계측합니다.",
+      deliverables: [
+        { id: "pd_w4_1", badge: "공식 배포 A안", title: "🅰️ 1차 A/B — A안 (제품 장점 강조 · 70g 초경량 & 1단계 자극 반전)", desc: "장점 1 썸네일(‘부장님은 모릅니다’) 매칭 · GA4/GTM 실시간 계측 중", url: "https://cozybeat-v3-ab.vercel.app/a" },
+        { id: "pd_w4_2", badge: "공식 배포 B안", title: "🅱️ 1차 A/B — B안 (80년 코지마 신뢰 강조 · 안마의자 9년 연속 1위)", desc: "신뢰 2 썸네일(‘안마의자의 코지마, 이번엔 붙입니다’) 매칭 · GA4/GTM 실시간 계측 중", url: "https://cozybeat-v3-ab.vercel.app/b" },
+        { id: "pd_w4_3", badge: "3:4 썸네일 6종", title: "🖼️ 인스타 1080×1440px 선정 썸네일 2종 + 후보 4종 (피그마 & 갤러리)", desc: "선정: 장점 1(스텔스 착용) & 신뢰 2(안마의자 헤리티지) · 세이프존 규격 적용", url: "#tab:ab" },
+        { id: "pd_w4_4", badge: "소재 20건 완비", title: "✅ 4주차 누적 KPI ‘개선 소재 20건’ 100% 달성 체크리스트", desc: "상세 신규 개선 섹션 14건 + 1080×1440 광고 썸네일 6종 = 총 20건 증빙", url: "#tab:ab" },
+        { id: "pd_w4_5", badge: "중간발표", title: "🎤 12/31(목) 14:00 중간발표 PD 방향 가이드 및 발표 자료", desc: "진단 근거 → V3 개선 구조 → 1차 A/B 설계 및 실전환 검증 로드맵", url: "https://filmep5-hub.vercel.app/midterm/cozybeat-1" },
+        { id: "pd_w4_6", badge: "피그마 마스터", title: "🎨 1팀 피그마 시안 변화 과정 & 4주차 A/B 원본 보드", desc: "V3 강점ver + V3 안마의자ver + 1080×1440 썸네일 보드 한눈에 보기", url: "https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1402-1955" }
+      ],
+      agendas: [
+        { id: "ag_w4_1", done: false, text: "채널별 판매가 상이 확인: 쿠팡(148,000원) vs 네이버(125,000~129,000원) → 99,000원 변경 시점 및 양 채널 동일가 적용 여부", reply: "PD님께 문의 발송 완료 · 회신 대기" },
+        { id: "ag_w4_2", done: false, text: "무상 A/S 보증기간 기준 통일: 네이버(6개월 무상) vs 쿠팡(1년 무상) 중 공식 표기 기준 확인", reply: "회신 확인 즉시 A/B 하단 스펙표 반영 예정" },
+        { id: "ag_w4_3", done: false, text: "중계페이지(즉시 배포 완료) 외 실제 스토어 상세페이지 본사 승인(3일 소요) 접수 ‘희망일정’ 확정", reply: "1차 A/B 승자 도출 직후 5주차 본사 승인 접수 예정" }
+      ]
+    },
+    {
+      weekKey: "w5",
+      label: "5주차",
+      period: "01/01 ~ 01/07",
+      status: "예정",
+      headline: "1차 A/B 승자 베이스 확정 · 본사 1차 상세 적용 및 2~3차 A/B 테스트(초반 설득 순서 · 타깃 썸네일 훅) 연속 실행",
+      summary: "4주차 A안(장점) vs B안(신뢰) GA4 데이터를 바탕으로 승자 시안을 확정해 1차 적용하고, 누적 A/B 3회 및 고객 설문 75건을 달성합니다.",
+      deliverables: [
+        { id: "pd_w5_1", badge: "예정 산출물", title: "1차 A/B 테스트(장점 vs 신뢰) GA4 승자 분석 리포트", desc: "10초 이탈률 · 40% 스크롤 · 7개 CTA 위치별 전환율 비교 결론", url: "#tab:ab" },
+        { id: "pd_w5_2", badge: "예정 산출물", title: "2·3차 A/B 테스트 배포 및 본사 1차 상세페이지 승인 접수본", desc: "후보 썸네일 4종(워치 반전·달걀 70g·두 손 자유) 활용 유입 훅 실험", url: "#tab:ab" }
+      ],
+      agendas: [
+        { id: "ag_w5_1", done: false, text: "1차 A/B 승자 기반 본사 스토어 1차 반영 승인 요청 (영업일 3일 소요 감안)", reply: "" }
+      ]
+    },
+    {
+      weekKey: "w6",
+      label: "6주차",
+      period: "01/08 ~ 01/14",
+      status: "예정",
+      headline: "4차 A/B(겔패드 유지비 저항 해소 · 리필 교차구매) 검증 완료 및 최종 마스터 상세페이지 본사 적용",
+      summary: "고객 설문 100건을 마감하고, 1~4차 실험에서 검증된 승리 요소만 결합한 최종 마스터 상세페이지를 실제 스토어에 반영합니다.",
+      deliverables: [
+        { id: "pd_w6_1", badge: "예정 산출물", title: "최종 마스터 상세페이지 확정본 & 고객 설문 100건 인사이트 리포트", desc: "스크롤 도달률 70% · 구매 CTA 클릭률 25% 목표 검증", url: "#tab:home" }
+      ],
+      agendas: [
+        { id: "ag_w6_1", done: false, text: "최종 마스터 상세페이지 스토어 실반영 완료일 및 3주 전환율 실측 구간 확인", reply: "" }
+      ]
+    },
+    {
+      weekKey: "w7",
+      label: "7주차",
+      period: "01/15 ~ 01/21",
+      status: "예정",
+      headline: "5차 최종 실전환 검증 마감 및 적용 전 대비 구매 전환율 1.3배(0.05% → 0.065%+) 3주 실측 데이터 집계",
+      summary: "실제 스토어 유입·결제 전환율 및 반품·문의 감소 추이를 집계해 정량 성과를 확정합니다.",
+      deliverables: [
+        { id: "pd_w7_1", badge: "예정 산출물", title: "적용 전·후 3주 구매 전환율(CVR) 및 GA4 퍼널 최종 실측 시트", desc: "A/B 테스트 누적 5회 완주 증빙", url: "#tab:home" }
+      ],
+      agendas: []
+    },
+    {
+      weekKey: "w8",
+      label: "8주차 (최종발표)",
+      period: "01/22 ~ 01/28",
+      status: "예정",
+      headline: "코지비트 전환율 개선 플레이북(인수인계 가이드) 및 최종 성과 리포트 · 최종발표",
+      summary: "본사 마케팅팀이 다른 제품군에도 즉시 재사용할 수 있는 상세페이지·썸네일 검증 플레이북과 최종 성과 보고서를 전달합니다.",
+      deliverables: [
+        { id: "pd_w8_1", badge: "최종 산출물", title: "코지비트 상세페이지 전환 개선 플레이북 & 최종 발표 덱", desc: "가설 → A/B 실험 5회 → 실매출 전환 성과 총정리", url: "#tab:home" }
+      ],
+      agendas: []
+    }
   ]
 };

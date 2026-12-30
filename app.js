@@ -40,6 +40,7 @@
     utmSource: "meta_ig",
     utmCampaign: "w4_ab_round1",
     assetFilter: "전체",
+    pdWeek: "w4",
     toolSubTab: "reviews", // "reviews" | "compliance" | "diag"
     revQuery: "",
     revTag: "전체",
@@ -62,6 +63,7 @@
     abTests: JSON.parse(JSON.stringify(SEED.abTests)),
     assets20: JSON.parse(JSON.stringify(SEED.assets20)),
     diagnoses: JSON.parse(JSON.stringify(SEED.diagnoses)),
+    pdMenus: JSON.parse(JSON.stringify(SEED.pdMenus || [])),
     logs: [
       { time: "2026-12-30 13:15", actor: "시스템", msg: "1팀 통합 대시보드 v2 (클라우드 공용 저장 · 4주차 A/B · 1080×1440 썸네일) 초기화 완료" }
     ]
@@ -185,6 +187,9 @@
     }
     if (Array.isArray(incoming.diagnoses) && incoming.diagnoses.length > 0) {
       state.diagnoses = incoming.diagnoses;
+    }
+    if (Array.isArray(incoming.pdMenus) && incoming.pdMenus.length > 0) {
+      state.pdMenus = incoming.pdMenus;
     }
     if (Array.isArray(incoming.logs) && incoming.logs.length > 0) {
       state.logs = incoming.logs;
@@ -411,13 +416,26 @@
           현재 대시보드에는 <strong>12/30 기준 팀 노션 일정(${state.tasks.length}건) 및 자료(${state.docs.length}건)</strong>가 기본 내장되어 있으며, 대시보드 내 수정 사항은 <strong>공용 클라우드 저장소</strong>를 통해 모든 팀원에게 즉시 공유됩니다.<br/>
           노션 원본 DB와도 실시간 자동 반영하려면 노션 통합 시크릿 토큰을 연결해 주세요.
         </p>
-        <div class="n-callout ${ui.notionConnected ? "green" : "gray"}" style="margin-bottom:12px;">
-          <span class="n-callout-ico">${ui.notionConnected ? "🟢" : "ℹ️"}</span>
+        <div class="n-callout ${ui.notionConnected ? "green" : "yellow"}" style="margin-bottom:12px;">
+          <span class="n-callout-ico">${ui.notionConnected ? "🟢" : "🔑"}</span>
           <div>
-            <strong>상태: ${ui.notionConnected ? `노션 API 실시간 연결됨 (최근 동기화 ${ui.notionLastSync || "완료"})` : "내장 스냅샷 + 대시보드 클라우드 공유 활성"}</strong>
+            <strong>상태: ${ui.notionConnected ? `노션 API 실시간 양방향 연결됨 (최근 동기화 ${ui.notionLastSync || "완료"})` : "노션 API 시크릿 키 최초 1회 입력 대기 중"}</strong>
+            <div style="font-size:12px;color:var(--n-muted);margin-top:3px;">
+              ${ui.notionConnected
+                ? "노션과 대시보드가 실시간 양방향으로 연결되어 있습니다 (일정 체크·일정 추가·자료 추가 시 노션에도 자동 반영)."
+                : "아래 3단계(1분)로 시크릿 키를 한 번만 등록하면 클라우드에 저장되어 4명 팀원 모두 노션과 실시간 자동 동기화됩니다."}
+            </div>
             ${ui.notionError ? `<div style="color:var(--n-coral);font-size:12px;margin-top:3px;">${esc(ui.notionError)}</div>` : ""}
           </div>
         </div>
+        ${!ui.notionConnected ? `
+          <div style="font-size:12.2px;background:var(--n-sidebar);border:1px solid var(--n-border);border-radius:7px;padding:10px 12px;margin-bottom:12px;line-height:1.6;">
+            <strong>📌 최초 1회 1분 연결 방법</strong><br/>
+            1️⃣ <a href="https://www.notion.so/profile/integrations" target="_blank" rel="noopener" style="color:var(--n-blue);font-weight:600;">노션 API 통합 페이지 ↗</a>에서 <strong>새 API 통합</strong> 생성 → <code>ntn_...</code> 시크릿 복사<br/>
+            2️⃣ <a href="https://www.notion.so/434df026f1f981f38c8cd54b589144ed" target="_blank" rel="noopener" style="color:var(--n-blue);font-weight:600;">1팀 노션 메인 페이지 ↗</a> 우측 상단 <strong>••• → 연결(Connections)</strong>에서 방금 만든 통합 추가<br/>
+            3️⃣ 아래 칸에 <code>ntn_...</code> 시크릿 붙여넣고 <strong>[연결 · 동기화]</strong> 클릭!
+          </div>
+        ` : ""}
         <div style="display:flex;gap:8px;margin-bottom:12px;">
           <input class="inp" id="notionTokenInp" type="password" placeholder="ntn_... 또는 secret_... 입력" />
           <button class="n-btn n-btn-primary" id="notionConnectConfirm">연결 · 동기화</button>
@@ -495,6 +513,7 @@
     });
     const labels = {
       home: "⚡ 코지비트 1팀 / 🏠 대시보드 홈",
+      pd: "⚡ 코지비트 1팀 / 📋 주차별 PD님 메뉴판",
       ab: "⚡ 코지비트 1팀 / 🧪 A/B 테스트 · 소재 20건",
       tools: "⚡ 코지비트 1팀 / 💬 리뷰 261건 · 심의 검수"
     };
@@ -1849,6 +1868,376 @@
     }
   }
 
+  // =========================================================================
+  // TAB 1.5: WEEKLY PD BRIEFING MENU BOARD (2주차 ~ 8주차)
+  // =========================================================================
+  function buildPdSlackSummary(wk) {
+    const kpiLines = state.kpis.slice(0, 6).map(k => `• ${k.name}: ${wk.label.slice(0, 2)} 목표 [${k[wk.weekKey] || "-"}] / 현재 [${k.current}]`).join("\n");
+    const delivLines = (wk.deliverables || []).map((d, i) => `${i + 1}. [${d.badge}] ${d.title}\n   ${d.url.startsWith("#") ? window.location.origin : d.url}`).join("\n");
+    const agendaLines = (wk.agendas || []).map(a => `• [${a.done ? "확인완료" : "확인요청"}] ${a.text}${a.reply ? " → " + a.reply : ""}`).join("\n");
+
+    return [
+      `[코지비트 1팀 · ${wk.label} (${wk.period}) 보고 메뉴판]`,
+      ``,
+      `■ 핵심 요약`,
+      `• ${wk.headline}`,
+      `• ${wk.summary}`,
+      ``,
+      `■ 핵심 산출물 바로가기`,
+      delivLines || "• 등록된 산출물 없음",
+      ``,
+      `■ 누적 KPI 진행 현황 (노션 기준)`,
+      kpiLines,
+      ``,
+      `■ PD님 · 본사 확인 안건`,
+      agendaLines || "• 특이사항 없음",
+      ``,
+      `🔗 1팀 통합 대시보드: ${window.location.origin}`
+    ].join("\n");
+  }
+
+  function openEditPdHeaderModal(wkIdx) {
+    requireUnlock(() => {
+      const wk = state.pdMenus[wkIdx];
+      openModal(`
+        <div style="width:min(580px, 86vw);">
+          <h3 style="margin:0 0 10px;">✏️ ${esc(wk.label)} 브리핑 요약 수정</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">기간</label>
+                <input class="inp" id="pdPeriodInp" value="${esc(wk.period)}" />
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">진행 상태</label>
+                <select class="inp" id="pdStatusSel">
+                  ${["완료", "진행중", "예정"].map(s => `<option value="${s}" ${wk.status === s ? "selected" : ""}>${s}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">한 줄 핵심 결론 (헤드라인)</label>
+              <input class="inp" id="pdHeadlineInp" value="${esc(wk.headline)}" />
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">상세 요약 설명</label>
+              <textarea class="inp" id="pdSummaryInp" rows="3">${esc(wk.summary)}</textarea>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+            <button class="n-btn" onclick="window.closeHubModal()">취소</button>
+            <button class="n-btn n-btn-primary" id="pdSaveHeaderBtn">저장</button>
+          </div>
+        </div>
+      `);
+      document.getElementById("pdSaveHeaderBtn").onclick = async () => {
+        wk.period = document.getElementById("pdPeriodInp").value.trim();
+        wk.status = document.getElementById("pdStatusSel").value;
+        wk.headline = document.getElementById("pdHeadlineInp").value.trim();
+        wk.summary = document.getElementById("pdSummaryInp").value.trim();
+        addLog(`PD님 메뉴판 (${wk.label}) 요약 업데이트`);
+        closeModal();
+        render();
+        await persistState(false);
+      };
+    });
+  }
+
+  function openPdDeliverableModal(wkIdx, delivIdx) {
+    requireUnlock(() => {
+      const wk = state.pdMenus[wkIdx];
+      const isEdit = typeof delivIdx === "number" && wk.deliverables[delivIdx];
+      const item = isEdit ? wk.deliverables[delivIdx] : {
+        id: "pd_custom_" + Date.now(),
+        badge: "핵심 산출물",
+        title: "",
+        desc: "",
+        url: ""
+      };
+      openModal(`
+        <div style="width:min(520px, 86vw);">
+          <h3 style="margin:0 0 10px;">${isEdit ? "📂 산출물 카드 수정" : `➕ ${esc(wk.label)} 산출물 카드 추가`}</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">배지 라벨 (예: 공식 배포, 발표자료, 데이터 증빙)</label>
+              <input class="inp" id="pddBadge" value="${esc(item.badge)}" />
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">산출물 제목 *</label>
+              <input class="inp" id="pddTitle" value="${esc(item.title)}" placeholder="예: 4주차 중간발표 최종 슬라이드" />
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">핵심 포인트 한 줄 설명</label>
+              <input class="inp" id="pddDesc" value="${esc(item.desc)}" placeholder="PD님께 강조할 포인트" />
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">연결 링크 URL *</label>
+              <input class="inp" id="pddUrl" value="${esc(item.url)}" placeholder="https://... (또는 내부 탭 #tab:ab)" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:14px;">
+            <div>
+              ${isEdit ? `<button class="n-btn" id="pddDelBtn" style="color:var(--n-coral);">🗑️ 카드 삭제</button>` : ""}
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="n-btn" onclick="window.closeHubModal()">취소</button>
+              <button class="n-btn n-btn-primary" id="pddSaveBtn">저장</button>
+            </div>
+          </div>
+        </div>
+      `);
+      document.getElementById("pddSaveBtn").onclick = async () => {
+        const title = document.getElementById("pddTitle").value.trim();
+        if (!title) { showToast("산출물 제목을 입력해 주세요"); return; }
+        const next = {
+          ...item,
+          badge: document.getElementById("pddBadge").value.trim() || "산출물",
+          title,
+          desc: document.getElementById("pddDesc").value.trim(),
+          url: document.getElementById("pddUrl").value.trim() || "#tab:home"
+        };
+        if (isEdit) wk.deliverables[delivIdx] = next;
+        else wk.deliverables.push(next);
+        addLog(`PD님 메뉴판 (${wk.label}) 산출물 ${isEdit ? "수정" : "추가"}: ${title}`);
+        closeModal();
+        render();
+        await persistState(false);
+      };
+      const delBtn = document.getElementById("pddDelBtn");
+      if (delBtn) {
+        delBtn.onclick = async () => {
+          wk.deliverables.splice(delivIdx, 1);
+          addLog(`PD님 메뉴판 (${wk.label}) 산출물 삭제: ${item.title}`);
+          closeModal();
+          render();
+          await persistState(false);
+        };
+      }
+    });
+  }
+
+  function openPdAgendaModal(wkIdx) {
+    requireUnlock(() => {
+      const wk = state.pdMenus[wkIdx];
+      openModal(`
+        <div style="width:min(500px, 86vw);">
+          <h3 style="margin:0 0 10px;">🙋 ${esc(wk.label)} PD님 · 본사 확인 안건 추가</h3>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">확인/질문 안건 *</label>
+              <input class="inp" id="pdaText" placeholder="예: 5주차 스토어 본사 승인 접수 마감 요일 확인" />
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">현재 상태 / 회신 메모 (선택)</label>
+              <input class="inp" id="pdaReply" placeholder="예: 미팅 시 구두 확인 예정" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+            <button class="n-btn" onclick="window.closeHubModal()">취소</button>
+            <button class="n-btn n-btn-primary" id="pdaSaveBtn">추가</button>
+          </div>
+        </div>
+      `);
+      document.getElementById("pdaSaveBtn").onclick = async () => {
+        const text = document.getElementById("pdaText").value.trim();
+        if (!text) { showToast("안건 내용을 입력해 주세요"); return; }
+        wk.agendas = wk.agendas || [];
+        wk.agendas.push({
+          id: "ag_" + Date.now(),
+          done: false,
+          text,
+          reply: document.getElementById("pdaReply").value.trim()
+        });
+        addLog(`PD님 메뉴판 (${wk.label}) 확인 안건 추가`);
+        closeModal();
+        render();
+        await persistState(false);
+      };
+    });
+  }
+
+  function renderPdTab(root) {
+    if (!Array.isArray(state.pdMenus) || !state.pdMenus.length) {
+      state.pdMenus = JSON.parse(JSON.stringify(SEED.pdMenus || []));
+    }
+    let wkIdx = state.pdMenus.findIndex(w => w.weekKey === ui.pdWeek);
+    if (wkIdx < 0) { wkIdx = 2; ui.pdWeek = state.pdMenus[wkIdx]?.weekKey || "w4"; }
+    const wk = state.pdMenus[wkIdx];
+
+    const statusTagClass = wk.status === "완료" ? "green" : (wk.status === "진행중" ? "red" : "gray");
+
+    root.innerHTML = `
+      <div class="n-page-header">
+        <span class="n-page-icon">📋</span>
+        <h1 class="n-page-title">주차별 PD님 · 본사 보고 메뉴판</h1>
+        <p class="n-page-desc">매주 PD님 미팅 및 중간·최종 발표 때 여러 창을 띄울 필요 없이, 주차별 핵심 성과·시안·증빙·확인 안건을 한 화면에서 바로 시연하고 공유하는 메뉴판입니다.</p>
+      </div>
+
+      <div class="n-db-tabs">
+        ${state.pdMenus.map(m => `
+          <button class="n-db-tab ${ui.pdWeek === m.weekKey ? "active" : ""}" data-pd-week="${esc(m.weekKey)}">
+            ${m.weekKey === "w4" ? "⭐ " : ""}${esc(m.label)}
+          </button>
+        `).join("")}
+      </div>
+
+      <div class="n-card" style="background:linear-gradient(180deg,#FFFDF7 0%,#FFFFFF 110px);border-color:#E8DEC0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="n-tag ${statusTagClass}">${esc(wk.status)}</span>
+            <strong style="font-size:13.5px;color:var(--n-muted);">${esc(wk.label)} (${esc(wk.period)})</strong>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="n-btn n-btn-primary" id="copyPdSlackBtn">📋 슬랙 PD님 보고용 요약본 1초 복사</button>
+            <button class="n-btn" id="editPdHeaderBtn">✏️ 요약 수정</button>
+          </div>
+        </div>
+        <h2 style="margin:4px 0 6px;font-size:18.5px;line-height:1.4;">${esc(wk.headline)}</h2>
+        <p style="margin:0;color:var(--n-muted);font-size:13.3px;">${esc(wk.summary)}</p>
+      </div>
+
+      <div class="n-h2">
+        <span>📂 ${esc(wk.label)} 핵심 산출물 메뉴판 (${(wk.deliverables || []).length}건 · 클릭 시 즉시 시연)</span>
+        <button class="n-btn n-btn-primary" id="addPdDelivBtn">+ 산출물 카드 추가</button>
+      </div>
+
+      <div class="grid-2">
+        ${(wk.deliverables || []).map((d, dIdx) => {
+          const isInternal = String(d.url || "").startsWith("#tab:");
+          const targetTab = isInternal ? d.url.replace("#tab:", "") : "";
+          return `
+            <div class="n-card" style="margin-bottom:0;display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span class="n-tag ${/A안|3:4/.test(d.badge) ? "red" : (/B안|배포/.test(d.badge) ? "blue" : "purple")}">${esc(d.badge)}</span>
+                <button class="n-btn" data-edit-pdd="${dIdx}" style="padding:1px 7px;font-size:11px;">수정</button>
+              </div>
+              <strong style="font-size:15px;">${esc(d.title)}</strong>
+              <div style="font-size:12.5px;color:var(--n-muted);">${esc(d.desc)}</div>
+              <div style="display:flex;gap:6px;margin-top:auto;padding-top:4px;flex-wrap:wrap;">
+                ${isInternal
+                  ? `<button class="n-btn n-btn-primary" data-jump-tab="${esc(targetTab)}">대시보드 내 해당 탭 열기 →</button>`
+                  : `<a class="n-btn n-btn-primary" href="${esc(d.url)}" target="_blank" rel="noopener">바로 열기 ↗</a>
+                     <button class="n-btn" onclick="window.copyText('${esc(d.url)}', '산출물 링크 복사')">링크 복사</button>`}
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <div class="n-h2">
+        <span>📊 ${esc(wk.label)} 누적 KPI 목표 vs 현재 실측 달성치 (홈 KPI 표 자동 연동)</span>
+      </div>
+
+      <div class="n-table-wrap">
+        <table class="n-table">
+          <thead>
+            <tr>
+              <th style="width:85px;">구분</th>
+              <th>누적 KPI 지표명</th>
+              <th>${esc(wk.label)} 목표치</th>
+              <th>8주차 최종 목표</th>
+              <th>현재 1팀 달성치</th>
+              <th style="width:90px;">진행률</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${state.kpis.map(k => `
+              <tr>
+                <td><span class="n-tag ${k.type === "기본" ? "blue" : "purple"}">${esc(k.type)}</span></td>
+                <td style="font-weight:700;">${esc(k.name)}</td>
+                <td class="wk-cur">${esc(k[wk.weekKey] || "-")}</td>
+                <td style="color:var(--n-muted);">${esc(k.finalGoal)}</td>
+                <td style="font-weight:700;color:var(--n-blue);">${esc(k.current)}</td>
+                <td><span class="n-tag ${Number(k.progress) >= 100 ? "green" : "gray"}">${Number(k.progress) || 0}%</span></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="n-h2">
+        <span>🙋 PD님 · 본사 총괄 PM님 확인 및 의사결정 안건 (${(wk.agendas || []).length}건)</span>
+        <div style="display:flex;gap:6px;">
+          <button class="n-btn" id="unlockPdAgendaBtn">${ui.unlocked ? "✅ 회신 메모 직접 입력 가능" : "✏️ 회신 기록 (0129)"}</button>
+          <button class="n-btn n-btn-primary" id="addPdAgendaBtn">+ 확인 안건 추가</button>
+        </div>
+      </div>
+
+      <div class="n-table-wrap">
+        <table class="n-table">
+          <thead>
+            <tr>
+              <th style="width:60px;text-align:center;">해결</th>
+              <th>PD님 · 본사 확인 요청 내용</th>
+              <th style="width:320px;">회신 결론 / 결정 사항 메모</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(wk.agendas || []).length ? (wk.agendas || []).map((ag, aIdx) => `
+              <tr>
+                <td style="text-align:center;">
+                  <input type="checkbox" data-pd-ag-chk="${aIdx}" ${ag.done ? "checked" : ""} />
+                </td>
+                <td style="font-weight:600;text-decoration:${ag.done ? "line-through" : "none"};color:${ag.done ? "var(--n-muted)" : "var(--n-text)"};">${esc(ag.text)}</td>
+                <td>
+                  ${ui.unlocked
+                    ? `<input class="inp" data-pd-ag-reply="${aIdx}" value="${esc(ag.reply || "")}" placeholder="PD님 답변 메모..." />`
+                    : `<span style="color:var(--n-green);font-weight:600;">${esc(ag.reply || "-")}</span>`}
+                </td>
+              </tr>
+            `).join("") : `<tr><td colspan="3" style="text-align:center;color:var(--n-muted);padding:16px;">등록된 확인 안건이 없습니다. 우측 상단 [+ 확인 안건 추가]로 등록해 보세요.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    root.querySelectorAll("[data-pd-week]").forEach(btn => {
+      btn.onclick = () => { ui.pdWeek = btn.dataset.pdWeek; render(); };
+    });
+    document.getElementById("copyPdSlackBtn").onclick = () => {
+      window.copyText(buildPdSlackSummary(wk), `${wk.label} PD님 보고 요약본 복사`);
+    };
+    document.getElementById("editPdHeaderBtn").onclick = () => openEditPdHeaderModal(wkIdx);
+    document.getElementById("addPdDelivBtn").onclick = () => openPdDeliverableModal(wkIdx, null);
+    root.querySelectorAll("[data-edit-pdd]").forEach(btn => {
+      btn.onclick = () => openPdDeliverableModal(wkIdx, Number(btn.dataset.editPdd));
+    });
+    root.querySelectorAll("[data-jump-tab]").forEach(btn => {
+      btn.onclick = () => {
+        ui.tab = btn.dataset.jumpTab;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        render();
+      };
+    });
+    document.getElementById("unlockPdAgendaBtn").onclick = () => {
+      if (!ui.unlocked) requireUnlock(() => render());
+      else persistState(false);
+    };
+    document.getElementById("addPdAgendaBtn").onclick = () => openPdAgendaModal(wkIdx);
+    root.querySelectorAll("[data-pd-ag-chk]").forEach(chk => {
+      chk.onchange = () => {
+        if (!ui.unlocked) {
+          chk.checked = !chk.checked;
+          requireUnlock(() => {});
+          return;
+        }
+        const aIdx = Number(chk.dataset.pdAgChk);
+        wk.agendas[aIdx].done = chk.checked;
+        addLog(`PD님 확인 안건 완료 체크 (${wk.label})`);
+        persistState(true);
+        render();
+      };
+    });
+    root.querySelectorAll("[data-pd-ag-reply]").forEach(inp => {
+      inp.onchange = () => {
+        const aIdx = Number(inp.dataset.pdAgReply);
+        wk.agendas[aIdx].reply = inp.value;
+        addLog(`PD님 안건 회신 메모 기록 (${wk.label})`);
+        persistState(true);
+      };
+    });
+  }
+
   // Main Render Dispatcher
   function render() {
     updateNavUI();
@@ -1857,6 +2246,7 @@
     const root = document.getElementById("viewRoot");
     if (!root) return;
     if (ui.tab === "home") renderHome(root);
+    else if (ui.tab === "pd") renderPdTab(root);
     else if (ui.tab === "ab") renderAbTab(root);
     else renderToolsTab(root);
   }
