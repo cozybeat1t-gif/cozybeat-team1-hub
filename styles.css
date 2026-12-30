@@ -276,89 +276,35 @@ input.inp, textarea.inp, select.inp {
 }
 input.inp:focus, textarea.inp:focus, select.inp:focus { outline: 2px solid rgba(35,131,226,0.22); border-color: var(--n-blue); }
 
-.n-card { border: 1px solid var(--n-border); border-radius: 9px; padding: 16px; background: #fff; margin-bottom: 14px; }
+.n-card { border: 1px solid var(--n-border); border-radius: 7px; padding: 14px 16px; background: #fff; margin-bottom: 14px; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
-/* A/B Live Cards & 1080x1440 Thumbnail Gallery */
-.ab-pair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
-.ab-variant-card {
-  border: 1.5px solid var(--n-border); border-radius: 10px; padding: 16px; background: #fff;
-  display: flex; flex-direction: column; gap: 10px;
-}
-.ab-variant-card.v-a { border-color: #F4C4BE; background: linear-gradient(180deg, #FFF9F8 0%, #FFFFFF 90px); }
-.ab-variant-card.v-b { border-color: #BBD8F8; background: linear-gradient(180deg, #F5FAFF 0%, #FFFFFF 90px); }
 .ab-iframe-wrap {
-  border: 1px solid var(--n-border); border-radius: 8px; overflow: hidden; background: #F4F5F6;
+  border: 1px solid var(--n-border); border-radius: 7px; overflow: hidden; background: #F7F7F5;
   height: 540px;
 }
 .ab-iframe-wrap iframe { width: 100%; height: 100%; border: 0; }
 
-.utm-box {
-  border: 1.5px solid #CBE3FB; background: #F7FBFF; border-radius: 10px; padding: 16px; margin-bottom: 18px;
-}
 .utm-url-preview {
-  font-family: ui-monospace, Consolas, monospace; font-size: 12.2px;
-  background: #fff; border: 1px solid var(--n-border-strong); border-radius: 6px;
-  padding: 8px 11px; word-break: break-all; color: #184E8E; margin: 10px 0;
+  font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+  background: var(--n-sidebar); border: 1px solid var(--n-border); border-radius: 6px;
+  padding: 8px 11px; word-break: break-all; color: var(--n-text); margin: 10px 0;
 }
 
-.thumb-winner-box {
-  border: 2px solid var(--n-coral); border-radius: 12px; padding: 16px; background: #FFFDFC; margin-bottom: 16px;
-}
-.thumb-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.thumb-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 16px; margin-bottom: 20px; }
 .thumb-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .thumb-card {
-  border: 1px solid var(--n-border); border-radius: 9px; padding: 11px; background: #fff;
-  display: flex; flex-direction: column; gap: 7px;
+  border: 1px solid var(--n-border); border-radius: 7px; overflow: hidden; background: #fff;
+  display: flex; flex-direction: column;
 }
+.thumb-card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
 .thumb-img-3x4 {
-  width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px;
-  border: 1px solid var(--n-border); cursor: zoom-in; background: #F6F6F5;
+  width: 100%; aspect-ratio: 3 / 4; object-fit: cover;
+  border-bottom: 1px solid var(--n-border); cursor: zoom-in; background: #F6F6F5; display: block;
 }
 
-/* Real-time GA4 & A/B Funnel Scoreboard */
-.ga4-board {
-  border: 1.5px solid #C8DDF6;
-  border-radius: 12px;
-  padding: 18px;
-  background: linear-gradient(180deg, #F6FAFF 0%, #FFFFFF 120px);
-  margin-bottom: 18px;
-}
-.ga4-metric-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-top: 8px;
-}
-.ga4-mcard {
-  border: 1px solid var(--n-border);
-  border-radius: 8px;
-  padding: 9px 10px;
-  background: #fff;
-}
-.ga4-mcard small {
-  display: block;
-  font-size: 11.2px;
-  color: var(--n-muted);
-}
-.ga4-mcard b {
-  display: block;
-  font-size: 18px;
-  font-weight: 800;
-  margin: 2px 0 3px;
-}
-.funnel-row {
-  display: grid;
-  grid-template-columns: 74px 1fr 48px 1fr 48px;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--n-border);
-  font-size: 12px;
-}
-.funnel-row:last-child { border-bottom: 0; }
 .fbar-track {
-  height: 9px;
+  height: 7px;
   background: var(--n-gray-bg);
   border-radius: 99px;
   overflow: hidden;
