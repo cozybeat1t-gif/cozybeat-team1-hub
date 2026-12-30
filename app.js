@@ -60,9 +60,11 @@
     notionError: "",
     slackConnected: false,
     slackSyncing: false,
+    slackLastChecked: "",
     slackConfig: { channels: "C0CN816EPHQ", pdKeyword: "박정근,PD,피디", hours: 24, filterPdOnly: true },
     slackError: "",
-    slackNotices: []
+    slackNotices: [],
+    expandedNotices: {}
   };
 
   let state = {
@@ -370,8 +372,8 @@
     if (!btn) return;
     if (ui.slackSyncing) {
       btn.textContent = "🔄 슬랙 확인 중...";
-    } else if (ui.slackConnected) {
-      btn.textContent = "🟢 슬랙 연동됨";
+    } else if (ui.slackConnected || ui.slackLastChecked) {
+      btn.textContent = "🟢 슬랙 동기화됨";
       btn.style.borderColor = "#B7D9C4";
       btn.style.background = "#EDF3EC";
       btn.style.color = "#2B7A4B";
@@ -392,6 +394,7 @@
       ui.slackSyncing = false;
       if (j.ok) {
         ui.slackConnected = Boolean(j.connected);
+        ui.slackLastChecked = j.lastCheckedAt || "";
         ui.slackError = j.apiError || "";
         ui.slackConfig = {
           channels: j.channels || "C0CN816EPHQ",
@@ -539,7 +542,11 @@
               </div>
             </div>
             <div>
-              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">공지 원문 *</label>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">개조식 핵심 요약 (비워두면 원문에서 자동 생성)</label>
+              <textarea class="inp" id="ntcSummaryInp" rows="2" placeholder="• 핵심 요약 1줄~2줄 (평소에는 이 요약만 깔끔하게 보이고 [원문 보기] 클릭 시 아래 원문이 펼쳐집니다)"></textarea>
+            </div>
+            <div>
+              <label style="font-size:12px;color:var(--n-muted);display:block;margin-bottom:3px;">공지 원문 전체 *</label>
               <textarea class="inp" id="ntcTextInp" rows="5" placeholder="슬랙에 올라온 PD님 공지 원문이나 팀원 필독 사항을 그대로 붙여넣으세요..."></textarea>
             </div>
           </div>
@@ -552,6 +559,7 @@
       document.getElementById("ntcSaveBtn").onclick = async () => {
         const text = document.getElementById("ntcTextInp").value.trim();
         if (!text) { showToast("공지 원문을 입력해 주세요"); return; }
+        const summary = document.getElementById("ntcSummaryInp").value.trim();
         const author = document.getElementById("ntcAuthorSel").value;
         const permalink = document.getElementById("ntcLinkInp").value.trim();
         await fetch("/api/slack", {
@@ -562,6 +570,7 @@
             source: author.includes("PD") ? "pd-manual" : "team-manual",
             author,
             channelName: author.includes("PD") ? "#슬랙 공지" : "1팀 공지",
+            summary,
             text,
             permalink
           })
@@ -1165,13 +1174,16 @@
     const teamItems = baseLines.map((txt, idx) => {
       const key = "base_" + idx + "_" + txt.slice(0, 14);
       const resMeta = state.resolvedNoticeMap && state.resolvedNoticeMap[key];
+      const bullet = txt.startsWith("•") ? txt : `• ${txt}`;
       return {
         kind: "team",
         id: key,
         badge: "1팀 공지",
         badgeClass: "gray",
         timeLabel: "",
+        summary: bullet,
         text: txt,
+        hasRawToggle: false,
         permalink: "",
         resolved: Boolean(resMeta),
         resolvedMeta: resMeta || null
@@ -1180,13 +1192,20 @@
 
     const slackItems = (ui.slackNotices || []).map(n => {
       const isPd = /pd|피디|박정근/i.test(n.author || "") || String(n.source || "").includes("slack");
+      const raw = String(n.text || "").trim();
+      const sum = String(n.summary || "").trim() || (raw.startsWith("•") ? raw : `• ${raw}`);
+      const normSum = sum.replace(/^[•\-\s]+/gm, "").trim();
+      const normRaw = raw.replace(/^[•\-\s]+/gm, "").trim();
+      const hasRawToggle = Boolean(raw) && (normRaw !== normSum || raw.includes("\n") || raw.length > 90);
       return {
         kind: "slack",
         id: n.id,
         badge: isPd ? `PD님 공지 (${n.author || "슬랙"})` : (n.author || "1팀 공지"),
         badgeClass: isPd ? "red" : "blue",
         timeLabel: formatKstTime(n.tsIso),
-        text: n.text,
+        summary: sum,
+        text: raw,
+        hasRawToggle,
         permalink: n.permalink || "",
         resolved: Boolean(n.resolved),
         resolvedMeta: n.resolvedMeta || null
@@ -1206,32 +1225,41 @@
 
       <div class="n-callout yellow" style="flex-direction:column;gap:8px;">
         <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="n-callout-ico">📌</span>
             <strong>이번 주 1팀 핵심 공지 & PD님 슬랙 공지 (미해결 ${activeNotices.length}건)</strong>
-            ${ui.slackConnected ? `<span class="n-tag green">슬랙 24h 자동수신 중</span>` : ""}
+            ${ui.slackLastChecked ? `<span style="font-size:11.5px;color:var(--n-muted);">· 최근 슬랙 확인 ${esc(formatKstTime(ui.slackLastChecked))}</span>` : ""}
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
-            <button class="n-btn n-btn-primary" id="addNoticeItemBtn" style="padding:3px 9px;font-size:12px;">+ 공지 원문 추가</button>
+            <button class="n-btn n-btn-primary" id="addNoticeItemBtn" style="padding:3px 9px;font-size:12px;">+ 공지 추가</button>
             <button class="n-btn" id="editNoticeBtn" style="padding:3px 9px;font-size:12px;">✏️ 기본공지 편집</button>
           </div>
         </div>
 
         ${activeNotices.length ? `
           <div style="display:flex;flex-direction:column;gap:6px;width:100%;">
-            ${activeNotices.map(item => `
-              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:rgba(255,255,255,0.78);border:1px solid rgba(0,0,0,0.06);border-radius:6px;padding:8px 11px;">
-                <div style="min-width:0;flex:1;">
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
-                    <span class="n-tag ${item.badgeClass}">${esc(item.badge)}</span>
-                    ${item.timeLabel ? `<span style="font-size:11.3px;color:var(--n-muted);">${esc(item.timeLabel)}</span>` : ""}
-                    ${item.permalink ? `<a href="${esc(item.permalink)}" target="_blank" rel="noopener" style="font-size:11.5px;color:var(--n-blue);text-decoration:none;font-weight:600;">슬랙 원문 ↗</a>` : ""}
+            ${activeNotices.map(item => {
+              const isExpanded = Boolean(ui.expandedNotices[item.id]);
+              return `
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:rgba(255,255,255,0.82);border:1px solid rgba(0,0,0,0.06);border-radius:6px;padding:8px 11px;">
+                  <div style="min-width:0;flex:1;">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+                      <span class="n-tag ${item.badgeClass}">${esc(item.badge)}</span>
+                      ${item.timeLabel ? `<span style="font-size:11.3px;color:var(--n-muted);">${esc(item.timeLabel)}</span>` : ""}
+                      ${item.hasRawToggle ? `<button class="n-btn" data-toggle-raw="${esc(item.id)}" style="padding:1px 7px;font-size:11.2px;color:var(--n-text);">${isExpanded ? "원문 접기 ▴" : "원문 보기 ▾"}</button>` : ""}
+                      ${item.permalink ? `<a href="${esc(item.permalink)}" target="_blank" rel="noopener" style="font-size:11.3px;color:var(--n-blue);text-decoration:none;font-weight:600;">슬랙 링크 ↗</a>` : ""}
+                    </div>
+                    <div style="white-space:pre-line;line-height:1.52;font-size:13.1px;">${esc(item.summary)}</div>
+                    ${(item.hasRawToggle && isExpanded) ? `
+                      <div style="margin-top:7px;padding:8px 10px;border-radius:5px;background:var(--n-sidebar);border:1px solid var(--n-border);white-space:pre-line;font-size:12.4px;line-height:1.58;color:var(--n-text);">
+                        <div style="font-size:11px;font-weight:700;color:var(--n-muted);margin-bottom:3px;">슬랙 원문 전체</div>${esc(item.text)}
+                      </div>
+                    ` : ""}
                   </div>
-                  <div style="white-space:pre-line;line-height:1.55;font-size:13.2px;">${esc(item.text)}</div>
+                  <button class="n-btn" data-resolve-kind="${item.kind}" data-resolve-id="${esc(item.id)}" style="padding:3px 9px;font-size:11.8px;flex-shrink:0;color:var(--n-green);border-color:#B7D9C4;background:#fff;" title="확인·처리가 끝난 공지를 목록에서 숨깁니다">✓ 해결</button>
                 </div>
-                <button class="n-btn" data-resolve-kind="${item.kind}" data-resolve-id="${esc(item.id)}" style="padding:3px 9px;font-size:11.8px;flex-shrink:0;color:var(--n-green);border-color:#B7D9C4;background:#fff;" title="확인·처리가 끝난 공지를 목록에서 숨깁니다">✓ 해결</button>
-              </div>
-            `).join("")}
+              `;
+            }).join("")}
           </div>
         ` : `
           <div style="font-size:13px;color:var(--n-muted);padding:4px 2px;">✨ 현재 미해결 공지가 모두 처리되었습니다!</div>
@@ -1244,7 +1272,7 @@
           <div class="n-toggle-body" style="display:flex;flex-direction:column;gap:6px;">
             ${resolvedNotices.map(item => `
               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--n-border);font-size:12.3px;color:var(--n-muted);">
-                <div style="text-decoration:line-through;white-space:pre-line;flex:1;">[${esc(item.badge)}] ${esc(item.text)}</div>
+                <div style="text-decoration:line-through;white-space:pre-line;flex:1;">[${esc(item.badge)}] ${esc(item.summary)}</div>
                 <span style="font-size:11px;white-space:nowrap;">${esc(item.resolvedMeta?.by || "")} 해결</span>
                 <button class="n-btn" data-unresolve-kind="${item.kind}" data-unresolve-id="${esc(item.id)}" style="padding:2px 7px;font-size:11px;">↩ 복원</button>
               </div>
@@ -1446,6 +1474,14 @@
     // Bind Home Events
     document.getElementById("editNoticeBtn").onclick = openEditNoticeModal;
     document.getElementById("addNoticeItemBtn").onclick = openAddNoticeModal;
+
+    root.querySelectorAll("[data-toggle-raw]").forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.toggleRaw;
+        ui.expandedNotices[id] = !ui.expandedNotices[id];
+        render();
+      };
+    });
 
     root.querySelectorAll("[data-resolve-id]").forEach(btn => {
       btn.onclick = () => {
@@ -3144,9 +3180,12 @@
     // Pull live GA4 / A/B funnel events
     loadLiveAnalytics(false);
 
-    // Check optional live Notion & Slack connections silently
+    // Check optional live Notion & Slack connections silently, and auto-poll Slack notices every 5m
     syncWithNotion(true);
     syncWithSlack(true);
+    setInterval(() => {
+      if (document.visibilityState === "visible") syncWithSlack(true);
+    }, 5 * 60 * 1000);
   }
 
   init();
