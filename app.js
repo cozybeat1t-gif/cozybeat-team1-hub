@@ -815,7 +815,8 @@
       home: "⚡ 코지비트 1팀 / 🏠 대시보드 홈",
       pd: "⚡ 코지비트 1팀 / 📋 주차별 PD님 메뉴판",
       ab: "⚡ 코지비트 1팀 / 🧪 A/B 테스트 · 소재 20건",
-      tools: "⚡ 코지비트 1팀 / 💬 리뷰 261건 · 심의 검수"
+      tools: "⚡ 코지비트 1팀 / 💬 리뷰 261건 · 심의 검수",
+      editor: "⚡ 코지비트 1팀 / ✏️ 중계페이지 공동 에디터 (A안 · B안)"
     };
     const bc = document.getElementById("breadcrumb");
     if (bc) bc.textContent = labels[ui.tab] || labels.home;
@@ -3340,6 +3341,28 @@
     });
   }
 
+  function renderEditorTab(root) {
+    const v = ui.editorVariant === "b" ? "b" : "a";
+    root.innerHTML = `
+      <div class="n-page-header" style="margin-bottom:12px;">
+        <div class="n-page-header-main">
+          <span class="n-page-icon">✏️</span>
+          <h1 class="n-page-title">중계페이지 공동 에디터 (A안 · B안)</h1>
+          <p class="n-page-desc">GitHub · 버셀 로그인 없이 1팀원 누구나 대시보드 안에서 바로 글자 · 사진 · 구매 링크를 고치거나 새 HTML을 올려 실제 주소(<code>/a</code>, <code>/b</code>)에 즉시 반영할 수 있습니다.</p>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a class="n-btn n-btn-primary" href="https://cozybeat-v3-ab.vercel.app/edit?v=${v}" target="_blank" rel="noopener">↗ 전체 화면 새 창으로 열기</a>
+          <a class="n-btn" href="https://cozybeat-v3-ab.vercel.app/a?utm_source=team_test&debug=1" target="_blank" rel="noopener">🅰️ A안 확인 ↗</a>
+          <a class="n-btn" href="https://cozybeat-v3-ab.vercel.app/b?utm_source=team_test&debug=1" target="_blank" rel="noopener">🅱️ B안 확인 ↗</a>
+        </div>
+      </div>
+
+      <div style="border:1px solid var(--n-border);border-radius:10px;overflow:hidden;background:#fff;height:82vh;">
+        <iframe src="https://cozybeat-v3-ab.vercel.app/edit?v=${v}" title="중계페이지 공동 에디터" style="width:100%;height:100%;border:0;"></iframe>
+      </div>
+    `;
+  }
+
   // Main Render Dispatcher
   function render() {
     applySidebarUI();
@@ -3352,6 +3375,7 @@
     if (ui.tab === "home") renderHome(root);
     else if (ui.tab === "pd") renderPdTab(root);
     else if (ui.tab === "ab") renderAbTab(root);
+    else if (ui.tab === "editor") renderEditorTab(root);
     else renderToolsTab(root);
     bindSectionCollapseEvents(root);
   }

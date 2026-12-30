@@ -17,6 +17,7 @@
     { id: "김은혜", role: "⏰ 리마인더 · 리뷰 300건 · 일정 · 중계/GA4", color: "#D44C47" }
   ],
   quickLinks: [
+    { title: "✏️ 중계페이지 공동 에디터 (A안·B안 웹 직접 수정)", url: "https://cozybeat-v3-ab.vercel.app/edit", note: "GitHub·버셀 로그인 없이 팀 비밀번호만으로 글자·사진·HTML 즉시 수정" },
     { title: "4주차 A안 (제품 장점 강조 · 공식)", url: "https://cozybeat-v3-ab.vercel.app/a", note: "GA4 · GTM 실시간 연동 완료" },
     { title: "4주차 B안 (80년 코지마 신뢰 · 공식)", url: "https://cozybeat-v3-ab.vercel.app/b", note: "GA4 · GTM 실시간 연동 완료" },
     { title: "1팀 피그마 (시안 변화 과정 · 썸네일 6종)", url: "https://www.figma.com/design/rfc5IpzmbVvMcNNobUh7Ho?node-id=1402-1955", note: "1080×1440 썸네일 및 A/B 원본" },
