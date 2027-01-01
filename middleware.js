@@ -12,8 +12,9 @@ export default async function middleware(request) {
   const path = url.pathname.replace(/\/+$/, "");
   const pass = () => new Response(null, { headers: { "x-middleware-next": "1" } });
 
-  // 비밀번호 확인 창구 + 중계 페이지의 방문 기록 보내기 + 공유 미리보기(OG 이미지·파비콘)는 열어 둠
+  // 비밀번호 확인 창구 + 중계 페이지의 방문 기록 보내기 + 공유 미리보기(OG 이미지·파비콘) + Vercel 분석 스크립트는 열어 둠
   if (path === "/api/login") return pass();
+  if (path.startsWith("/_vercel/")) return pass();
   if (path === "/api/events" && (request.method === "POST" || request.method === "OPTIONS")) return pass();
   if ((path === "/og-card.png" || path === "/favicon.png") && (request.method === "GET" || request.method === "HEAD")) return pass();
 

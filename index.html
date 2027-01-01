@@ -98,6 +98,10 @@
         <div class="n-nav-group-body" id="nav-group-actors">
           <div class="n-actor-grid" id="actorGrid"></div>
         </div>
+        <button class="n-nav-item" id="viewsStatBtn" style="margin-top:6px;padding:6px 8px;font-size:12px;color:var(--n-muted);justify-content:space-between;" title="클릭해서 일별·팀원별 대시보드 조회 기록 보기">
+          <span>👁️ 대시보드 조회수</span>
+          <strong id="viewsCountBadge" style="color:var(--n-ink);font-weight:600;">집계 중</strong>
+        </button>
         <div class="n-sync-row">
           <span class="n-dot" id="syncDot"></span>
           <span id="syncStatusText">공용 저장소 연결 중...</span>
@@ -131,5 +135,6 @@
 
   <script src="./hub_seed.js"></script>
   <script src="./app.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

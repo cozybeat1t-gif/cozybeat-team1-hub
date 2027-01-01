@@ -65,6 +65,7 @@
     slackError: "",
     slackNotices: [],
     expandedNotices: {},
+    viewsStats: null,
     sidebarClosed: localStorage.getItem("t1_sidebar_closed") === "1",
     navGroups: (() => { try { return JSON.parse(localStorage.getItem("t1_nav_groups_v1") || "{}"); } catch { return {}; } })(),
     collapsedSecs: (() => { try { return JSON.parse(localStorage.getItem("t1_collapsed_v1") || "{}"); } catch { return {}; } })()
@@ -802,6 +803,7 @@
         localStorage.setItem("t1_actor", ui.actor);
         renderActorGrid();
         updateLockBtn();
+        pingViewActor(ui.actor);
         showToast(`👤 작성자가 '${ui.actor}'님으로 선택되었습니다`);
       };
     });
@@ -3443,6 +3445,8 @@
     document.getElementById("notionSyncBtn").onclick = openNotionConnectModal;
     const slkBtn = document.getElementById("slackSyncBtn");
     if (slkBtn) slkBtn.onclick = openSlackConnectModal;
+    const vwBtn = document.getElementById("viewsStatBtn");
+    if (vwBtn) vwBtn.onclick = openViewsAnalyticsModal;
 
     // Auto-pull latest teammate edits when returning to browser tab
     document.addEventListener("visibilitychange", () => {
@@ -3476,8 +3480,9 @@
     // Pull shared cloud state (source of truth across all teammates!)
     await loadRemoteState(false);
 
-    // Pull live GA4 / A/B funnel events
+    // Pull live GA4 / A/B funnel events & record dashboard view
     loadLiveAnalytics(false);
+    trackAndLoadViews();
 
     // Check optional live Notion & Slack connections silently, and auto-poll Slack notices every 5m
     syncWithNotion(true);
@@ -3485,6 +3490,120 @@
     setInterval(() => {
       if (document.visibilityState === "visible") syncWithSlack(true);
     }, 5 * 60 * 1000);
+  }
+
+  function getOrCreateHubVid() {
+    try {
+      let v = localStorage.getItem("t1_hub_vid");
+      if (!v) {
+        v = "v_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        localStorage.setItem("t1_hub_vid", v);
+      }
+      return v;
+    } catch {
+      return "";
+    }
+  }
+
+  function updateViewsBadge() {
+    const el = document.getElementById("viewsCountBadge");
+    if (!el || !ui.viewsStats) return;
+    el.textContent = `총 ${Number(ui.viewsStats.totalViews) || 0}회`;
+  }
+
+  async function trackAndLoadViews() {
+    try {
+      const now = Date.now();
+      const lastHit = Number(sessionStorage.getItem("t1_view_hit_ts") || 0);
+      const shouldHit = !lastHit || (now - lastHit > 30 * 60 * 1000);
+      const explicitActor = localStorage.getItem("t1_actor") || "";
+      const vid = getOrCreateHubVid();
+      const res = shouldHit
+        ? await fetch("/api/views", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ actor: explicitActor, vid, hit: true })
+          })
+        : await fetch("/api/views");
+      if (res.ok) {
+        ui.viewsStats = await res.json();
+        if (shouldHit) sessionStorage.setItem("t1_view_hit_ts", String(now));
+        updateViewsBadge();
+      }
+    } catch {}
+  }
+
+  async function pingViewActor(actorName) {
+    if (!actorName) return;
+    try {
+      const res = await fetch("/api/views", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actor: actorName, vid: getOrCreateHubVid(), hit: false })
+      });
+      if (res.ok) {
+        ui.viewsStats = await res.json();
+        updateViewsBadge();
+      }
+    } catch {}
+  }
+
+  async function openViewsAnalyticsModal() {
+    try {
+      const r = await fetch("/api/views");
+      if (r.ok) {
+        ui.viewsStats = await r.json();
+        updateViewsBadge();
+      }
+    } catch {}
+    const st = ui.viewsStats || { startedAt: "2027-01-01", totalViews: 0, uniqueDevices: 0, byDate: {}, byActor: {} };
+    const dates = Object.keys(st.byDate || {}).sort();
+    const maxDay = Math.max(1, ...dates.map(d => Number(st.byDate[d]) || 0));
+    const barsHtml = dates.length
+      ? dates.slice(-14).map(d => {
+          const cnt = Number(st.byDate[d]) || 0;
+          const h = Math.max(8, Math.round((cnt / maxDay) * 86));
+          return `<div style="flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;gap:4px;">
+            <span style="font-size:11px;font-weight:600;color:var(--n-ink);">${cnt}</span>
+            <div style="width:20px;height:${h}px;background:#2383e2;border-radius:4px 4px 0 0;opacity:0.88;"></div>
+            <span style="font-size:10.5px;color:var(--n-muted);">${esc(d.slice(5))}</span>
+          </div>`;
+        }).join("")
+      : `<div style="font-size:12.5px;color:var(--n-muted);padding:18px 0;">오늘(2027-01-01)부터 일별 조회 기록이 쌓입니다.</div>`;
+
+    const actors = Object.entries(st.byActor || {}).sort((a, b) => String(b[1]?.lastAt || "").localeCompare(String(a[1]?.lastAt || "")));
+    const actorRows = actors.length
+      ? actors.map(([name, info]) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 4px;border-bottom:1px solid var(--n-border);font-size:13px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="width:24px;height:24px;border-radius:50%;background:var(--n-hover);display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;">${esc(name.slice(0, 1))}</span>
+              <strong>${esc(name)}</strong>
+              <span style="font-size:12px;color:var(--n-muted);">${Number(info?.count) || 0}회</span>
+            </div>
+            <span style="font-size:12px;color:var(--n-muted);">${esc(formatKstTime(info?.lastAt) || "-")}</span>
+          </div>
+        `).join("")
+      : `<div style="font-size:12.5px;color:var(--n-muted);padding:10px 0;">아직 집계된 조회 기록이 없습니다.</div>`;
+
+    openModal(`
+      <div style="width:min(480px, 88vw);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">👁️ 대시보드 조회수 (총 ${Number(st.totalViews) || 0}회)</h3>
+          <button class="n-btn" onclick="window.closeHubModal()">닫기 ✕</button>
+        </div>
+        <p style="margin:0 0 12px;font-size:12.3px;color:var(--n-muted);">
+          ${esc(st.startedAt || "2027-01-01")}부터 로그인한 1팀원 접속만 집계합니다 (30분 내 새로고침 중복 제외 · 접속 기기 ${Number(st.uniqueDevices) || 0}대).
+        </p>
+        <div style="background:var(--n-bg-sub,#f7f7f5);border:1px solid var(--n-border);border-radius:8px;padding:14px 12px;margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:600;color:var(--n-muted);margin-bottom:10px;">일별 조회 추이 (최근 14일)</div>
+          <div style="display:flex;align-items:flex-end;gap:6px;min-height:110px;overflow-x:auto;">${barsHtml}</div>
+        </div>
+        <div>
+          <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">조회한 사람 (좌측 하단 내 이름 선택 기준)</div>
+          ${actorRows}
+        </div>
+      </div>
+    `);
   }
 
   init();
